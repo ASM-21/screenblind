@@ -1,0 +1,169 @@
+"""Tests for tiered energy blocks and demand ratchets.
+
+The load-bearing ones are `test_tier_max_is_a_ceiling_not_a_width` and
+`test_ratchet_window_looks_backwards_only`. Both encode mistakes that produce
+plausible-looking numbers rather than errors.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pytest
+
+from tarifflab.rates import EnergyTier, parse_urdb
+from tarifflab.tiers import (
+    apply_ratchet,
+    effective_marginal_rate,
+    parse_tiers_and_ratchet,
+    ratchet_uplift,
+    tiered_energy_charge,
+)
+
+TIERS = [
+    EnergyTier(rate=0.10, max_kwh=500),
+    EnergyTier(rate=0.18, max_kwh=1000),
+    EnergyTier(rate=0.26),
+]
+
+
+def test_zero_and_negative_usage_cost_nothing():
+    assert tiered_energy_charge(0.0, TIERS) == 0.0
+    assert tiered_energy_charge(-5.0, TIERS) == 0.0
+
+
+def test_single_tier_is_a_flat_rate():
+    flat = [EnergyTier(rate=0.15)]
+    assert tiered_energy_charge(800.0, flat) == pytest.approx(120.0)
+
+
+def test_tier_max_is_a_ceiling_not_a_width():
+    """URDB states cumulative thresholds, not block widths.
+
+    Reading 'max' as a width would bill 800 kWh as 500*0.10 + 300*0.18 only by
+    accident on the first tier, and would overcharge everyone past it. Checked
+    against an explicit hand calculation.
+    """
+    assert tiered_energy_charge(800.0, TIERS) == pytest.approx(500 * 0.10 + 300 * 0.18)
+    assert tiered_energy_charge(1400.0, TIERS) == pytest.approx(
+        500 * 0.10 + 500 * 0.18 + 400 * 0.26
+    )
+
+
+def test_charge_is_monotone_and_convex_in_usage():
+    xs = np.arange(0, 2000, 50.0)
+    charges = np.array([tiered_energy_charge(x, TIERS) for x in xs])
+    steps = np.diff(charges)
+    assert (steps >= -1e-9).all()
+    assert (np.diff(steps) >= -1e-9).all()  # rates only ever increase
+
+
+def test_marginal_rate_is_the_next_kwh():
+    assert effective_marginal_rate(300, TIERS) == pytest.approx(0.10)
+    assert effective_marginal_rate(500, TIERS) == pytest.approx(0.18)
+    assert effective_marginal_rate(1200, TIERS) == pytest.approx(0.26)
+
+
+def test_usage_above_a_finite_top_tier_is_still_priced():
+    """A capped top tier must not leave consumption unbilled."""
+    capped = [EnergyTier(rate=0.10, max_kwh=100)]
+    assert tiered_energy_charge(250.0, capped) == pytest.approx(25.0)
+
+
+def test_der_offsets_the_marginal_tier_not_the_average():
+    """Why tiers matter for DER: solar shaves the most expensive block first."""
+    gross, offset = 1200.0, 300.0
+    saved = tiered_energy_charge(gross, TIERS) - tiered_energy_charge(
+        gross - offset, TIERS
+    )
+    average_rate = tiered_energy_charge(gross, TIERS) / gross
+    assert saved / offset > average_rate
+
+
+# ---- ratchets ------------------------------------------------------------
+
+
+PEAKS = np.array([20, 19, 21, 24, 30, 42, 45, 41, 33, 25, 21, 20], float)
+
+
+def test_zero_ratchet_is_a_no_op():
+    assert np.array_equal(apply_ratchet(PEAKS, 0.0), PEAKS)
+
+
+def test_ratchet_never_lowers_billed_demand():
+    billed = apply_ratchet(PEAKS, 80.0)
+    assert (billed >= PEAKS - 1e-9).all()
+
+
+def test_ratchet_window_looks_backwards_only():
+    """Using the annual maximum would apply a ratchet before the peak happens.
+
+    January cannot be ratcheted by a July peak that has not occurred yet. The
+    tempting one-liner (max over the whole year) does exactly that and
+    overstates the ratchet's bite in early months.
+    """
+    billed = apply_ratchet(PEAKS, 80.0)
+    assert billed[0] == pytest.approx(PEAKS[0])  # nothing precedes January
+    annual_max_version = np.maximum(PEAKS, 0.80 * PEAKS.max())
+    assert billed[0] < annual_max_version[0]
+
+
+def test_ratchet_binds_after_the_seasonal_peak():
+    billed = apply_ratchet(PEAKS, 80.0)
+    assert billed[-1] > PEAKS[-1]      # December carries the summer peak
+    assert billed[6] == pytest.approx(PEAKS[6])  # July sets its own
+
+
+def test_ratchet_window_length_is_respected():
+    short = apply_ratchet(PEAKS, 80.0, window=1)
+    long_ = apply_ratchet(PEAKS, 80.0, window=11)
+    assert short.sum() < long_.sum()
+
+
+def test_ratchet_uplift_reports_where_it_binds():
+    u = ratchet_uplift(PEAKS, 80.0, rate_per_kw=12.0)
+    assert u["annual_with_ratchet"] > u["annual_without_ratchet"]
+    assert 0 < u["months_set_by_ratchet"] < 12
+
+
+# ---- parser wiring -------------------------------------------------------
+
+
+def _record():
+    return {
+        "label": "tiered",
+        "energyratestructure": [
+            [{"rate": 0.10, "max": 500}, {"rate": 0.18}],
+        ],
+        "energyweekdayschedule": [[0] * 24] * 12,
+        "energyweekendschedule": [[0] * 24] * 12,
+        "demandratchetpercentage": [80] * 12,
+    }
+
+
+def test_parser_still_flags_these_before_they_are_wired_in():
+    schedule = parse_urdb(_record())
+    assert any("tier" in u for u in schedule.unsupported)
+    assert any("ratchet" in u for u in schedule.unsupported)
+
+
+def test_wiring_them_in_clears_the_flags():
+    schedule = parse_tiers_and_ratchet(_record(), parse_urdb(_record()))
+    assert schedule.ratchet_percent == 80.0
+    assert schedule.tiers_priced
+    assert not any("ratchet" in u for u in schedule.unsupported)
+    assert not any("tier" in u for u in schedule.unsupported)
+
+
+def test_defaults_leave_existing_tariffs_untouched():
+    """A tariff declaring neither feature must behave exactly as before."""
+    plain = parse_urdb(
+        {
+            "label": "flat",
+            "energyratestructure": [[{"rate": 0.15}]],
+            "energyweekdayschedule": [[0] * 24] * 12,
+            "energyweekendschedule": [[0] * 24] * 12,
+        }
+    )
+    assert plain.ratchet_percent == 0.0
+    assert plain.tiers_priced is False
+    assert plain.unsupported == []
