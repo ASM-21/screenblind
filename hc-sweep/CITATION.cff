@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use these findings, please cite this repository."
+title: "hc-sweep: auditing the Fast Track hosting-capacity screen against a feeder population"
+abstract: >-
+  Population-scale audit of the FERC Fast Track 15% DER interconnection screen: is it conservative, and on which feeders?
+authors:
+  - name: "Andrew"
+license: MIT
+version: "1.0.0"
+date-released: "2026-08-30"
+keywords:
+  - distribution-grid
+  - hosting-capacity
+  - der
+  - interconnection
+  - fast-track
+  - pandapower
+  - power-systems
+  - volt-var
+  - ieee-1547
+  - reproducibility
