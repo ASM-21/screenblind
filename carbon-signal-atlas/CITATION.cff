@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use these findings, please cite this repository."
+title: "carbon-signal-atlas: average vs marginal carbon signals across 13 balancing authorities"
+abstract: >-
+  Does average-vs-marginal carbon signal choice invert emissions savings? Tested across 13 balancing authorities.
+authors:
+  - name: "Andrew"
+license: Apache-2.0
+version: "1.0.0"
+date-released: "2026-08-30"
+keywords:
+  - carbon-aware
+  - marginal-emissions
+  - grid
+  - demand-response
+  - electricity
+  - energy
+  - carbonpcast
+  - load-shifting
+  - reproducibility

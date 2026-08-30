@@ -1,0 +1,14 @@
+carbon-signal-atlas
+Copyright 2026 Andrew
+
+This product includes data redistributed from CarbonCast:
+  https://github.com/carbonfirst/CarbonCast
+  Copyright the CarbonCast authors, licensed under the Apache License 2.0.
+
+The files under data/ are unmodified per-balancing-authority hourly generation
+and carbon-intensity records taken from that repository. They are redistributed
+here so the analysis is reproducible without network access. The Apache License
+2.0 text accompanying them is in LICENSE.
+
+Original analysis code in src/, tools/ and tests/ is also released under the
+Apache License 2.0 for consistency with the bundled data.

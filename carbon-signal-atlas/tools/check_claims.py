@@ -1,0 +1,190 @@
+"""Regenerate every number the README quotes, and check the README against them.
+
+Why this exists: the first version of this analysis shipped a README claiming
+the average-signal inversion held in "all seven grids, no exceptions". Adding
+six more grids produced two counterexamples and falsified it. The claim lived
+in prose, so nothing failed when it stopped being true.
+
+This script closes that gap. `CLAIMS` below pairs each quoted figure with the
+code that recomputes it. Run it after any change:
+
+    PYTHONPATH=src python tools/check_claims.py           # verify
+    PYTHONPATH=src python tools/check_claims.py --emit    # print current values
+
+Exit code is non-zero if any claim drifts, so it can go in CI.
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+import numpy as np  # noqa: E402
+
+from gridsignal.breakeven import criterion_table, loss_floor  # noqa: E402
+from gridsignal.dispatch import Flexible  # noqa: E402
+from gridsignal.ingest import load_all  # noqa: E402
+from gridsignal.marginal import fit_marginal  # noqa: E402
+from gridsignal.report import headline, summarize  # noqa: E402
+
+README = ROOT / "README.md"
+
+
+def compute() -> dict[str, float | int | str]:
+    regions = load_all()
+    tables = headline(regions)
+    s = summarize(tables)
+    pen = tables["penalty"].set_index("region")
+    sig = tables["signals"].set_index("region")
+    crit = criterion_table(regions).set_index("region")
+    ok = pen[pen.mef_identified]
+
+    pjm = fit_marginal(regions["PJM"])
+    de = fit_marginal(regions["DE"])
+    ciso = fit_marginal(regions["CISO"])
+
+    corr_clean = np.corrcoef(
+        ok.merge(
+            tables["inventory"].set_index("region")[["clean_share"]],
+            left_index=True, right_index=True,
+        )["clean_share"],
+        ok["average_signal_pct"],
+    )[0, 1]
+    corr_shape = np.corrcoef(
+        ok.merge(sig[["hourly_corr"]], left_index=True, right_index=True)["hourly_corr"],
+        ok["average_signal_pct"],
+    )[0, 1]
+
+    return {
+        "n_regions": s["n_regions"],
+        "n_worse": s["n_worse_on_marginal"],
+        "n_inverted": s["n_inverted"],
+        "counterexamples": ",".join(sorted(s["counterexamples"])),
+        "marginal_fails": ",".join(sorted(s["marginal_signal_fails"])),
+        "unidentified": ",".join(sorted(s["unidentified"])),
+        "isne_penalty": pen.loc["ISNE", "average_signal_pct"],
+        "pjm_penalty": pen.loc["PJM", "average_signal_pct"],
+        "nyiso_penalty": pen.loc["NYISO", "average_signal_pct"],
+        "es_penalty": pen.loc["ES", "average_signal_pct"],
+        "pl_marginal": pen.loc["PL", "marginal_signal_pct"],
+        "de_marginal": pen.loc["DE", "marginal_signal_pct"],
+        "corr_min": s["corr_min"],
+        "corr_max": s["corr_max"],
+        "corr_vs_clean_share": corr_clean,
+        "corr_vs_signal_shape": corr_shape,
+        "pjm_mef": pjm.mef,
+        "pjm_ren_coef": pjm.renewable_coef,
+        "pjm_r2": pjm.r2,
+        "pjm_r2_nc": pjm.r2_no_control,
+        "de_r2": de.r2,
+        "de_r2_nc": de.r2_no_control,
+        "de_mef": de.mef,
+        "de_mef_nc": de.mef_no_control,
+        "ciso_r2_nc": ciso.r2_no_control,
+        "loss_floor": loss_floor(Flexible()),
+        "pl_block_spread": crit.loc["PL", "block_spread"],
+    }
+
+
+# quoted string in the README -> (key, tolerance, scale).
+# `scale` converts the code's units into the README's: a value stored as a
+# fraction but quoted as a percent needs scale=100.
+CLAIMS: list[tuple[str, str, float | None, float]] = [
+    ("11 of 13", "n_worse", None, 1.0),
+    ("9 of 13", "n_inverted", None, 1.0),
+    ("**+33.0%**", "isne_penalty", 0.05, 1.0),
+    ("**+28.2%**", "pjm_penalty", 0.05, 1.0),
+    ("**+1.9%**", "nyiso_penalty", 0.05, 1.0),
+    ("**-2.9%**", "es_penalty", 0.05, 1.0),
+    ("+11.2%", "pl_marginal", 0.05, 1.0),
+    ("+4.9%", "de_marginal", 0.05, 1.0),
+    ("-0.57", "corr_min", 0.01, 1.0),
+    ("+0.64", "corr_max", 0.01, 1.0),
+    ("437.8", "pjm_mef", 0.1, 1.0),
+    ("-471.9", "pjm_ren_coef", 0.1, 1.0),
+    ("0.007", "de_r2_nc", 0.001, 1.0),
+    ("13.6%", "loss_floor", 0.05, 100.0),
+    ("2.3%", "pl_block_spread", 0.05, 100.0),
+]
+
+
+def _fmt(v):
+    return f"{v}" if isinstance(v, (int, str)) else f"{v:.4f}"
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--emit", action="store_true", help="print values and exit")
+    args = ap.parse_args()
+
+    vals = compute()
+    if args.emit:
+        for k, v in vals.items():
+            print(f"{k:24s} {_fmt(v)}")
+        return 0
+
+    text = README.read_text()
+    failures = []
+
+    for quoted, key, tol, scale in CLAIMS:
+        if quoted not in text:
+            failures.append(f"README no longer contains {quoted!r} (claim {key})")
+            continue
+        actual = vals[key]
+        if tol is None:
+            if str(actual) not in quoted:
+                failures.append(
+                    f"{key}: README says {quoted!r}, code says {actual!r}"
+                )
+            continue
+        nums = re.findall(r"-?\d+\.?\d*", quoted)
+        if not nums:
+            failures.append(f"{key}: no number parsed from {quoted!r}")
+            continue
+        claimed = float(nums[0])
+        scaled = float(actual) * scale
+        if abs(claimed - scaled) > tol:
+            failures.append(
+                f"{key}: README says {claimed}, code says {scaled:.4f}"
+            )
+
+    # Structural checks that no single number captures.
+    #
+    # Universal phrasings are only allowed inside the retraction blockquote,
+    # where they describe the claim that was withdrawn. Anywhere else they are
+    # the bug this whole script exists to catch. Lines are filtered rather than
+    # the raw text searched, so quoting the old claim stays legal.
+    UNIVERSAL = ("all 13 grids", "all thirteen grids", "every grid",
+                 "no exceptions", "in all of them", "universally")
+    body = [
+        ln for ln in text.splitlines()
+        if not ln.lstrip().startswith(">") and not ln.lstrip().startswith("#")
+    ]
+    for ln in body:
+        low = ln.lower()
+        for phrase in UNIVERSAL:
+            if phrase in low:
+                failures.append(
+                    f"universal claim {phrase!r} outside the retraction: {ln.strip()[:70]!r}"
+                )
+    for code in vals["counterexamples"].split(","):
+        if code not in text:
+            failures.append(f"counterexample {code} is not mentioned in the README")
+
+    if failures:
+        print(f"{len(failures)} claim(s) drifted:\n")
+        for f in failures:
+            print(f"  - {f}")
+        return 1
+
+    print(f"all {len(CLAIMS)} quoted claims match the code")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
