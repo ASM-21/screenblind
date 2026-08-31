@@ -16,8 +16,9 @@ hours when the array delivers under 2% of nameplate.
 
 ```bash
 pip install -e . && pip install pytest
-python -m pytest -q                                   # 44 tests
+python -m pytest -q                                   # 46 tests
 PYTHONPATH=src python -m tarifflab.cli regimes        # the headline table
+python tools/check_claims.py                          # verifies every number here
 ```
 
 ## Findings

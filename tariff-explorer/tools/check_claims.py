@@ -1,0 +1,163 @@
+"""Regenerate every number the README quotes and check the prose against it.
+
+The third of three. `carbon-signal-atlas` needed one after a README claim
+quietly stopped being true when its sample grew, and nothing failed because the
+claim lived only in prose. `hc-sweep` got one for the same reason. This repo
+quoted a dozen figures with nothing checking them, which is the same exposure.
+
+    python tools/check_claims.py           # verify
+    python tools/check_claims.py --emit    # print current values
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from tarifflab.billing import Regime, annual_bill  # noqa: E402
+from tarifflab.scenarios import (  # noqa: E402
+    breakeven_export_rate,
+    demand_decomposition,
+    load_case,
+    regime_sweep,
+    storage_sweep,
+)
+
+README = ROOT / "README.md"
+
+
+def compute() -> dict:
+    res_site, res_flat = load_case("residential", "rate_res_flat.json")
+    com_site, com_rate = load_case("commercial", "rate_gs_demand.json")
+
+    sweep = regime_sweep(res_site, res_flat)
+    at100 = sweep[sweep.offset == 1.0].set_index("regime")
+
+    # The README quotes the 150% case explicitly, which is outside the default
+    # offset grid, so it is requested rather than read off the nearest column.
+    dec = demand_decomposition(com_site, com_rate, offsets=(1.0, 1.25, 1.5))
+    d100 = dec[dec.offset == 1.0].iloc[0]
+    d150 = dec[dec.offset == 1.5].iloc[0]
+
+    storage = storage_sweep(com_site, com_rate).set_index("power_kw")
+    breakeven = breakeven_export_rate(res_site, res_flat, offset=1.0)
+    retail = res_flat.blended_energy_rate()
+
+    pv = com_site.pv_kwh(com_site.pv_kw_for_offset(1.0))
+    net = com_site.load_kwh - pv
+    import numpy as np
+    import pandas as pd
+
+    frame = pd.DataFrame(
+        {"net": np.clip(net, 0, None), "pv": pv}, index=com_site.index
+    )
+    nameplate = com_site.pv_kw_for_offset(1.0)
+    peak_pv_frac = [
+        frame.loc[g["net"].idxmax(), "pv"] / nameplate
+        for _, g in frame.groupby(frame.index.month)
+    ]
+
+    return {
+        "net_billing_bill": at100.loc["net_billing", "total"],
+        "trueup_retail_bill": at100.loc["annual_trueup_retail", "total"],
+        "trueup_ptc_bill": at100.loc["annual_trueup_ptc", "total"],
+        "monthly_expire_bill": at100.loc["monthly_expire", "total"],
+        "regime_spread": at100.loc["net_billing", "total"]
+        - at100.loc["annual_trueup_retail", "total"],
+        "net_billing_savings_pct": at100.loc["net_billing", "savings_pct"],
+        "trueup_retail_savings_pct": at100.loc["annual_trueup_retail", "savings_pct"],
+        "breakeven_export": breakeven,
+        "blended_retail": retail,
+        "breakeven_pct_of_retail": 100.0 * breakeven / retail,
+        "breakeven_vs_avoided": breakeven / 0.045,
+        "com_energy_cut": d100["energy_cut_pct"],
+        "com_demand_cut": d100["demand_cut_pct"],
+        "com_bill_cut": d100["bill_cut_pct"],
+        "com_demand_cut_at_150": d150["demand_cut_pct"],
+        "storage_10kw_cut": storage.loc[10.0, "demand_cut_pct"],
+        "storage_50kw_cut": storage.loc[50.0, "demand_cut_pct"],
+        "max_peak_pv_frac_pct": 100.0 * max(peak_pv_frac),
+        "n_months_under_2pct": sum(1 for f in peak_pv_frac if f < 0.02),
+    }
+
+
+# quoted text -> (key, tolerance, scale)
+CLAIMS: list[tuple[str, str, float | None, float]] = [
+    ("$192", "trueup_retail_bill", 1.0, 1.0),
+    ("$964", "net_billing_bill", 1.0, 1.0),
+    ("$772", "regime_spread", 1.0, 1.0),
+    ("$249", "trueup_ptc_bill", 1.0, 1.0),
+    ("$438", "monthly_expire_bill", 1.0, 1.0),
+    ("50.3%", "net_billing_savings_pct", 0.1, 1.0),
+    ("90.1%", "trueup_retail_savings_pct", 0.1, 1.0),
+    ("94%", "breakeven_pct_of_retail", 1.0, 1.0),
+    ("3.7x", "breakeven_vs_avoided", 0.1, 1.0),
+    ("95.6%", "com_energy_cut", 0.1, 1.0),
+    ("6.4%", "com_demand_cut", 0.1, 1.0),
+    ("75.8%", "com_bill_cut", 0.1, 1.0),
+    ("7.1%", "com_demand_cut_at_150", 0.1, 1.0),
+    ("44.3%", "storage_10kw_cut", 0.1, 1.0),
+    ("86.5%", "storage_50kw_cut", 0.1, 1.0),
+]
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--emit", action="store_true")
+    args = ap.parse_args()
+
+    vals = compute()
+    if args.emit:
+        for k, v in vals.items():
+            print(f"{k:26s} {v if isinstance(v, int) else f'{v:.4f}'}")
+        return 0
+
+    text = README.read_text()
+    failures = []
+
+    for quoted, key, tol, scale in CLAIMS:
+        if quoted not in text:
+            failures.append(f"README no longer contains {quoted!r} ({key})")
+            continue
+        nums = re.findall(r"-?[\d,]+\.?\d*", quoted)
+        claimed = float(nums[0].replace(",", ""))
+        actual = float(vals[key]) * scale
+        if abs(claimed - actual) > tol:
+            failures.append(f"{key}: README says {claimed}, code says {actual:.4f}")
+
+    body = [
+        ln for ln in text.splitlines()
+        if not ln.lstrip().startswith(">") and not ln.lstrip().startswith("#")
+    ]
+
+    # The fixtures are synthetic. Presenting them as a real utility's rates
+    # would be the headline error available to this repo, so it is guarded.
+    OVERCLAIM = ("ppl's actual", "actual pa rates", "real pennsylvania rates",
+                 "proves", "guaranteed")
+    for ln in body:
+        for phrase in OVERCLAIM:
+            if phrase in ln.lower():
+                failures.append(f"overclaim {phrase!r}: {ln.strip()[:70]!r}")
+
+    # The synthetic-fixture caveat must survive any future edit.
+    for required in ("synthetic in their numbers", "not any specific utility"):
+        if required not in text.lower():
+            failures.append(f"README must keep the fixture caveat: {required!r}")
+
+    if failures:
+        print(f"{len(failures)} claim(s) drifted:\n")
+        for f in failures:
+            print(f"  - {f}")
+        return 1
+
+    print(f"all {len(CLAIMS)} quoted claims match the code")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

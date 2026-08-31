@@ -167,3 +167,56 @@ def test_defaults_leave_existing_tariffs_untouched():
     assert plain.ratchet_percent == 0.0
     assert plain.tiers_priced is False
     assert plain.unsupported == []
+
+
+# ---- the README guard -----------------------------------------------------
+
+
+def test_readme_claims_match_the_code():
+    """The prose is checked by the suite, not only by a script."""
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    proc = subprocess.run(
+        [sys.executable, str(root / "tools" / "check_claims.py")],
+        capture_output=True, text=True,
+        env={**os.environ, "PYTHONPATH": str(root / "src")},
+    )
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+
+
+def test_the_guard_rejects_a_dropped_caveat(tmp_path):
+    """A guard that cannot fail is decoration.
+
+    Deleting the synthetic-fixture caveat is the headline error available to
+    this repo, so removing it must break the build.
+    """
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    broken = (root / "README.md").read_text().replace(
+        "synthetic in their numbers", "drawn from filed tariffs"
+    )
+    bad = tmp_path / "README.md"
+    bad.write_text(broken)
+
+    script = tmp_path / "check_claims.py"
+    src = (root / "tools" / "check_claims.py").read_text()
+    src = src.replace(
+        "ROOT = Path(__file__).resolve().parents[1]", f'ROOT = Path(r"{root}")'
+    ).replace('README = ROOT / "README.md"', f'README = Path(r"{bad}")')
+    script.write_text(src)
+
+    proc = subprocess.run(
+        [sys.executable, str(script)],
+        capture_output=True, text=True,
+        env={**os.environ, "PYTHONPATH": str(root / "src")},
+    )
+    assert proc.returncode != 0
+    assert "fixture caveat" in proc.stdout
