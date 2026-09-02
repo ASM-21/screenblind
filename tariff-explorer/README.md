@@ -21,6 +21,23 @@ PYTHONPATH=src python -m tarifflab.cli regimes        # the headline table
 python tools/check_claims.py                          # verifies every number here
 ```
 
+## Layout
+
+```
+src/tarifflab/
+  profiles.py    8760 load + PV synthesis (real solar geometry, calibrated yield)
+  rates.py       RateSchedule schema + OpenEI URDB JSON parser
+  tiers.py       tiered energy blocks and demand ratchets
+  billing.py     annual bill engine, four export compensation regimes
+  storage.py     behind-the-meter battery dispatch
+  scenarios.py   sweeps: regimes, break-even export price, decomposition
+  urdb.py        live OpenEI API client (the production ingest path)
+  cli.py         Typer CLI
+tools/           make_fixtures.py, make_figures.py, check_claims.py
+tests/           46 tests
+figures/         5 figures
+```
+
 ## Findings
 
 **1. The export compensation rule dominates array sizing.** Same customer,
@@ -174,7 +191,7 @@ PYTHONPATH=src python -m tarifflab.cli decompose --sector commercial
 PYTHONPATH=src python -m tarifflab.cli storage --offset 1.0
 PYTHONPATH=src python -m tarifflab.cli revenue --sector commercial
 
-PYTHONPATH=src python -m pytest tests -q     # 28 passed
+PYTHONPATH=src python -m pytest tests -q     # 46 passed
 python tools/make_figures.py
 ```
 
