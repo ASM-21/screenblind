@@ -22,6 +22,21 @@ python -m pytest -q            # 40 tests
 python tools/check_claims.py   # verifies every number in this README
 ```
 
+## Layout
+
+```
+src/gridsignal/
+  ingest.py     CarbonCast per-BA hourly generation + carbon intensity
+  marginal.py   MEF regression with renewable-ramp control; hourly profiles
+  dispatch.py   flexible-load dispatch against a signal, scored on a yardstick
+  breakeven.py  closed-form criterion for whether dispatch pays at all
+  report.py     cross-region tables, gated on regression fit quality
+tools/          make_figures.py, check_claims.py
+tests/          40 tests
+figures/        5 figures
+data/           13 region files from CarbonCast (Apache-2.0)
+```
+
 ## Findings
 
 **1. The average signal backfires in 11 of 13 grids. Not all of them.**
