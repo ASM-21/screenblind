@@ -22,6 +22,23 @@ python -m pytest -q            # 55 tests
 python tools/check_claims.py   # verifies every number in this README
 ```
 
+## Layout
+
+```
+src/hcsweep/
+  feeder.py     parameterized radial feeder; stiffness as a continuous variable
+  hosting.py    hosting-capacity bisection vs. the Fast Track screen
+  sweep.py      randomized population sampling with baseline-validity rejection
+  controlled.py one-factor-at-a-time experiments
+  hunt.py       adversarial counterexample search
+  voltvar.py    IEEE 1547-2018 volt-var droop, fixed-point solve, uplift
+  regulator.py  32-step mid-line voltage regulator, two reverse-flow modes
+tools/          run_sweep.py, run_voltvar.py, run_regulator.py (all resumable),
+                make_*_figures.py, check_claims.py
+tests/          55 tests
+figures/        8 figures
+```
+
 ## Findings
 
 **1. The Fast Track screen was conservative in every feeder tested: 300 of 300.**
@@ -238,7 +255,7 @@ python tools/check_claims.py --emit   # dump current values
 ```bash
 python tools/run_sweep.py --tag regulated --target 150 --chunk 50
 python tools/run_sweep.py --tag explicit --target 150 --chunk 50 --explicit
-python -m pytest -q                   # 24 passed
+python -m pytest -q                   # 55 passed
 python tools/run_voltvar.py --chunk 12        # ~20 s per feeder
 python tools/run_regulator.py --chunk 20     # ~11 s per feeder
 python tools/make_figures.py
