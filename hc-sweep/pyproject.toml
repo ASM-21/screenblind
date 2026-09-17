@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Population-scale audit of the FERC Fast Track 15% DER interconnection screen: is it conservative, and on which feeders?"
 keywords = ["distribution-grid", "hosting-capacity", "der", "interconnection", "fast-track", "pandapower", "power-systems", "volt-var", "ieee-1547", "reproducibility"]
 license = "MIT"
+authors = [{name = "Andrew Morrissey"}]
 requires-python = ">=3.11"
 dependencies = ["numpy", "pandas", "pandapower", "matplotlib"]
 
@@ -18,3 +19,7 @@ where = ["src"]
 pythonpath = ["src"]
 testpaths = ["tests"]
 
+
+[project.urls]
+Homepage = "https://github.com/ASM-21/hc-sweep"
+Repository = "https://github.com/ASM-21/hc-sweep"

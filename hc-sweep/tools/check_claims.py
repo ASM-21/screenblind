@@ -178,6 +178,22 @@ def main() -> int:
             if required not in text.lower():
                 failures.append(f"README must scope the null result: {required!r}")
 
+
+    # The personal-capacity disclaimer is load-bearing, not decoration: this
+    # repo analyses a regulated domain the maintainer works in professionally.
+    # Removing it would let the work read as employer output. Guarded here so
+    # deleting it breaks the build rather than passing review unnoticed.
+    # Compared against whitespace-normalised text: the disclaimer is a wrapped
+    # blockquote, so the phrases span line breaks and "> " prefixes and would
+    # never match the raw file.
+    flat = " ".join(text.replace(">", " ").split())
+    for required in (
+        "Personal project, not employer work",
+        "No non-public, proprietary, customer, or utility-internal data",
+    ):
+        if required not in flat:
+            failures.append(f"README must keep the disclaimer: {required!r}")
+
     if failures:
         print(f"{len(failures)} claim(s) drifted:\n")
         for f in failures:

@@ -18,9 +18,20 @@ tap position while varying nothing at all.
 
 ```bash
 pip install -e . && pip install pytest
-python -m pytest -q            # 55 tests
+python -m pytest -q            # 56 tests
 python tools/check_claims.py   # verifies every number in this README
 ```
+
+> **Personal project, not employer work.** This repository is written and
+> maintained by Andrew Morrissey in a personal capacity. It is not affiliated
+> with, reviewed by, endorsed by, or a work product of any employer, and it
+> does not represent any employer's position.
+>
+> It uses only public data and synthetic models. **No non-public, proprietary,
+> customer, or utility-internal data is used anywhere in this repository**, and
+> none of it was produced using employer time, equipment, or systems. Where a
+> tariff, feeder or grid is described, it is either published public data or a
+> synthetic construct, and every module says which at the top of the file.
 
 ## Layout
 
@@ -35,7 +46,7 @@ src/hcsweep/
   regulator.py  32-step mid-line voltage regulator, two reverse-flow modes
 tools/          run_sweep.py, run_voltvar.py, run_regulator.py (all resumable),
                 make_*_figures.py, check_claims.py
-tests/          55 tests
+tests/          56 tests
 figures/        8 figures
 ```
 
@@ -255,7 +266,7 @@ python tools/check_claims.py --emit   # dump current values
 ```bash
 python tools/run_sweep.py --tag regulated --target 150 --chunk 50
 python tools/run_sweep.py --tag explicit --target 150 --chunk 50 --explicit
-python -m pytest -q                   # 55 passed
+python -m pytest -q                   # 56 passed
 python tools/run_voltvar.py --chunk 12        # ~20 s per feeder
 python tools/run_regulator.py --chunk 20     # ~11 s per feeder
 python tools/make_figures.py
