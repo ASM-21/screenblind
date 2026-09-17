@@ -4,8 +4,11 @@ title: "carbon-signal-atlas: average vs marginal carbon signals across 13 balanc
 abstract: >-
   Does average-vs-marginal carbon signal choice invert emissions savings? Tested across 13 balancing authorities.
 authors:
-  - name: "Andrew"
+  - family-names: "Morrissey"
+    given-names: "Andrew"
+    orcid: "https://orcid.org/0009-0004-8758-2687"
 license: Apache-2.0
+repository-code: "https://github.com/ASM-21/carbon-signal-atlas"
 version: "1.0.0"
 date-released: "2026-08-30"
 keywords:

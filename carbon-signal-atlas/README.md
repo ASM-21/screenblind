@@ -18,9 +18,20 @@ the retraction is kept in the README on purpose.
 
 ```bash
 pip install -e . && pip install pytest
-python -m pytest -q            # 40 tests
+python -m pytest -q            # 41 tests
 python tools/check_claims.py   # verifies every number in this README
 ```
+
+> **Personal project, not employer work.** This repository is written and
+> maintained by Andrew Morrissey in a personal capacity. It is not affiliated
+> with, reviewed by, endorsed by, or a work product of any employer, and it
+> does not represent any employer's position.
+>
+> It uses only public data and synthetic models. **No non-public, proprietary,
+> customer, or utility-internal data is used anywhere in this repository**, and
+> none of it was produced using employer time, equipment, or systems. Where a
+> tariff, feeder or grid is described, it is either published public data or a
+> synthetic construct, and every module says which at the top of the file.
 
 ## Layout
 
@@ -32,7 +43,7 @@ src/gridsignal/
   breakeven.py  closed-form criterion for whether dispatch pays at all
   report.py     cross-region tables, gated on regression fit quality
 tools/          make_figures.py, check_claims.py
-tests/          40 tests
+tests/          41 tests
 figures/        5 figures
 data/           13 region files from CarbonCast (Apache-2.0)
 ```
@@ -208,7 +219,7 @@ of a counterexample.
 ## Usage
 
 ```bash
-PYTHONPATH=src python -m pytest tests -q       # 40 passed
+PYTHONPATH=src python -m pytest tests -q       # 41 passed
 PYTHONPATH=src python tools/make_figures.py
 PYTHONPATH=src python tools/check_claims.py
 ```
