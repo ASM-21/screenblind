@@ -16,10 +16,21 @@ hours when the array delivers under 2% of nameplate.
 
 ```bash
 pip install -e . && pip install pytest
-python -m pytest -q                                   # 46 tests
+python -m pytest -q                                   # 47 tests
 PYTHONPATH=src python -m tarifflab.cli regimes        # the headline table
 python tools/check_claims.py                          # verifies every number here
 ```
+
+> **Personal project, not employer work.** This repository is written and
+> maintained by Andrew Morrissey in a personal capacity. It is not affiliated
+> with, reviewed by, endorsed by, or a work product of any employer, and it
+> does not represent any employer's position.
+>
+> It uses only public data and synthetic models. **No non-public, proprietary,
+> customer, or utility-internal data is used anywhere in this repository**, and
+> none of it was produced using employer time, equipment, or systems. Where a
+> tariff, feeder or grid is described, it is either published public data or a
+> synthetic construct, and every module says which at the top of the file.
 
 ## Layout
 
@@ -34,7 +45,7 @@ src/tarifflab/
   urdb.py        live OpenEI API client (the production ingest path)
   cli.py         Typer CLI
 tools/           make_fixtures.py, make_figures.py, check_claims.py
-tests/           46 tests
+tests/           47 tests
 figures/         5 figures
 ```
 
@@ -191,7 +202,7 @@ PYTHONPATH=src python -m tarifflab.cli decompose --sector commercial
 PYTHONPATH=src python -m tarifflab.cli storage --offset 1.0
 PYTHONPATH=src python -m tarifflab.cli revenue --sector commercial
 
-PYTHONPATH=src python -m pytest tests -q     # 46 passed
+PYTHONPATH=src python -m pytest tests -q     # 47 passed
 python tools/make_figures.py
 ```
 

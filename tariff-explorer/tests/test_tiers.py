@@ -220,3 +220,38 @@ def test_the_guard_rejects_a_dropped_caveat(tmp_path):
     )
     assert proc.returncode != 0
     assert "fixture caveat" in proc.stdout
+
+
+def test_guard_rejects_a_readme_with_the_disclaimer_removed(tmp_path):
+    """Deleting the personal-capacity disclaimer must break the build.
+
+    This repo analyses a regulated domain its maintainer works in
+    professionally. Without the disclaimer the work could read as employer
+    output, so its presence is enforced rather than trusted.
+    """
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    broken = (root / "README.md").read_text().replace(
+        "Personal project, not employer work", "Notes on scope"
+    )
+    bad = tmp_path / "README.md"
+    bad.write_text(broken)
+
+    script = tmp_path / "check_claims.py"
+    src = (root / "tools" / "check_claims.py").read_text()
+    src = src.replace(
+        "ROOT = Path(__file__).resolve().parents[1]", f'ROOT = Path(r"{root}")'
+    ).replace('README = ROOT / "README.md"', f'README = Path(r"{bad}")')
+    script.write_text(src)
+
+    proc = subprocess.run(
+        [sys.executable, str(script)],
+        capture_output=True, text=True,
+        env={**os.environ, "PYTHONPATH": str(root / "src")},
+    )
+    assert proc.returncode != 0
+    assert "disclaimer" in proc.stdout
