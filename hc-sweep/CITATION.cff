@@ -7,7 +7,7 @@ authors:
   - family-names: "Morrissey"
     given-names: "Andrew"
     orcid: "https://orcid.org/0009-0004-8758-2687"
-license: MIT
+license: Apache-2.0
 repository-code: "https://github.com/ASM-21/hc-sweep"
 version: "1.0.0"
 date-released: "2026-08-30"
