@@ -24,7 +24,7 @@ the retraction is kept in the README on purpose.
 
 ```bash
 pip install -e . && pip install pytest
-python -m pytest -q            # 41 tests
+python -m pytest -q            # 42 tests
 python tools/check_claims.py   # verifies every number in this README
 ```
 
@@ -49,7 +49,7 @@ src/gridsignal/
   breakeven.py  closed-form criterion for whether dispatch pays at all
   report.py     cross-region tables, gated on regression fit quality
 tools/          make_figures.py, check_claims.py
-tests/          41 tests
+tests/          42 tests
 figures/        5 figures
 data/           13 region files from CarbonCast (Apache-2.0)
 ```
@@ -225,7 +225,7 @@ of a counterexample.
 ## Usage
 
 ```bash
-PYTHONPATH=src python -m pytest tests -q       # 41 passed
+PYTHONPATH=src python -m pytest tests -q       # 42 passed
 PYTHONPATH=src python tools/make_figures.py
 PYTHONPATH=src python tools/check_claims.py
 ```
