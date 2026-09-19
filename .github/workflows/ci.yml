@@ -1,0 +1,63 @@
+name: verify
+
+# The build fails not only when tests fail, but when a number quoted in a
+# README drifts from the code that computes it, when a required caveat or the
+# prior-art framing is deleted, or when novelty language appears. That is the
+# point of this repository.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install all three packages
+        run: |
+          python -m pip install --upgrade pip
+          pip install pytest
+          pip install -e hc-sweep -e carbon-signal-atlas -e tariff-explorer
+
+      - name: hc-sweep tests and claim guard
+        working-directory: hc-sweep
+        run: |
+          python -m pytest -q
+          python tools/check_claims.py
+
+      - name: carbon-signal-atlas tests and claim guard
+        working-directory: carbon-signal-atlas
+        run: |
+          python -m pytest -q
+          python tools/check_claims.py
+
+      - name: tariff-explorer tests and claim guard
+        working-directory: tariff-explorer
+        run: |
+          python -m pytest -q
+          python tools/check_claims.py
+
+      - name: No non-public data markers
+        run: |
+          # Named utilities, internal-document markers, and credentials. The
+          # disclaimer itself contains the word "proprietary", so the pattern
+          # targets utility names and document markings, not policy language.
+          if grep -rniE "ppl electric|internal use only|company confidential|do not distribute" \
+               --include="*.py" --include="*.md" --include="*.csv" \
+               --exclude-dir=.git .; then
+            echo "Found a term that must not appear in a public repo"; exit 1
+          fi
+          if grep -rniE "(api[_-]?key|secret|token)[\"' ]*[:=][\"' ]*[A-Za-z0-9]{16,}" \
+               --include="*.py" --include="*.md" --exclude-dir=.git .; then
+            echo "Possible credential committed"; exit 1
+          fi
+          echo "clean"

@@ -124,7 +124,8 @@ class RateSchedule(BaseModel):
         """Annual true-up price. Defaults to a stated share of the blended rate."""
         if self.price_to_compare is not None:
             return self.price_to_compare
-        # PPL residential generation + transmission has recently run near half
+        # Eastern-PA residential generation + transmission has recently run
+        # near half
         # of the all-in bundled rate. Stated, not derived; override in configs.
         return 0.50 * self.blended_energy_rate()
 

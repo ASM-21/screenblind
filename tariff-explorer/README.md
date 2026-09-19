@@ -174,7 +174,7 @@ unchanged with a key:
 
 ```bash
 export OPENEI_API_KEY=...          # https://openei.org/services/api/signup/
-tarifflab search-rates --utility "PPL Electric Utilities"
+tarifflab search-rates --utility "<your utility>"
 tarifflab fetch-rate --label <urdb-label> --price-to-compare 0.095
 ```
 
@@ -233,7 +233,7 @@ energy blocks and demand ratchets.
 - Merge into `grid-lab/tarifflab/` alongside track 3; promote the load shapes
   into `shared/loadshapes.py` so this and track 3 cannot drift, the same way
   tracks 3 and 6 were pinned.
-- Real PPL residential and GS tariffs from URDB, with the actual price to
+- Real residential and general-service tariffs from URDB, with a filed price to
   compare, to replace the fixtures.
 - Multi-tier energy blocks and demand ratchets in the parser.
 - EIA-861 DER adoption model from the A5 brief (still unbuilt).

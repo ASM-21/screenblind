@@ -4,7 +4,7 @@
     tarifflab breakeven --offset 1.0
     tarifflab decompose --sector commercial --rate rate_gs_demand.json
     tarifflab storage --offset 1.0
-    tarifflab search-rates --utility "PPL Electric Utilities"
+    tarifflab search-rates --utility "<your utility>"
     tarifflab fetch-rate --label <urdb-label>
 """
 

@@ -28,7 +28,8 @@ import pandas as pd
 HOURS_PER_YEAR = 8760
 SOLAR_CONSTANT = 1367.0
 
-# Allentown, PA (PPL service territory).
+# Allentown, PA. Chosen as a representative eastern-PA location for solar
+# geometry only; no utility-specific data is used.
 DEFAULT_LAT = 40.60
 DEFAULT_LON = -75.49
 DEFAULT_TZ_MERIDIAN = -75.0  # EST

@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Build a throwaway venv, install all three repos, and run every test suite and
+# claim guard. Exits non-zero if anything fails, so it works as a CI entrypoint.
+#
+#   ./verify_all.sh          use ./.venv-verify
+#   KEEP_VENV=1 ./verify_all.sh   leave the venv behind for inspection
+set -uo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Built in a temp dir, not beside the repo: some filesystems (network mounts,
+# certain container bind mounts) cannot create the symlinks a venv needs, and
+# putting it under $ROOT there fails with "Function not implemented".
+VENV="${VERIFY_VENV:-$(mktemp -d)/venv}"
+REPOS=(hc-sweep carbon-signal-atlas tariff-explorer)
+FAILED=()
+
+echo "==> creating venv at $VENV"
+# --copies for the same reason: no symlinks required.
+python3 -m venv --copies "$VENV" || exit 1
+PY="$VENV/bin/python"
+"$PY" -m pip install --quiet --upgrade pip pytest || exit 1
+
+for repo in "${REPOS[@]}"; do
+  echo "==> installing $repo"
+  "$PY" -m pip install --quiet -e "$ROOT/$repo" || FAILED+=("$repo:install")
+done
+
+for repo in "${REPOS[@]}"; do
+  echo
+  echo "==> $repo: tests"
+  ( cd "$ROOT/$repo" && "$PY" -m pytest -q 2>&1 | grep -v numba | tail -3 ) \
+    || FAILED+=("$repo:tests")
+
+  guard="$ROOT/$repo/tools/check_claims.py"
+  if [ -f "$guard" ]; then
+    echo "==> $repo: README claim guard"
+    ( cd "$ROOT/$repo" && "$PY" "$guard" 2>&1 | grep -v numba ) \
+      || FAILED+=("$repo:claims")
+  fi
+done
+
+echo
+if [ ${#FAILED[@]} -eq 0 ]; then
+  echo "ALL GREEN: ${#REPOS[@]} repos, tests and claim guards pass"
+  status=0
+else
+  echo "FAILURES: ${FAILED[*]}"
+  status=1
+fi
+
+if [ "${KEEP_VENV:-0}" = "1" ]; then
+  echo "venv kept at $VENV"
+else
+  rm -rf "$VENV"
+fi
+exit $status
