@@ -1,12 +1,29 @@
 # hc-sweep
 
-**Does the FERC Fast Track 15% screen actually block DER that a feeder could
-host? Tested on 360 simulated feeders instead of three.**
+**How conservative is the 15%-of-peak interconnection screen? Measured across
+360 simulated feeders: median 8x, never below 1.4x, no counterexample.**
 
-A prior study read a trend off three hand-picked feeder archetypes. Three
-points can display a trend but cannot falsify one. This replaces them with a
-continuous parameter space, samples a population, and then actively hunts for a
-counterexample.
+Scope, because the name is now ambiguous: this is the **SGIP Fast Track screen,
+section 2.2.1.2**, the 15%-of-peak-load eligibility screen for small generator
+interconnection. It is **not** the 2025-2026 FERC large-load expedited
+interconnection tracks (show-cause orders of 18 June 2026), which are
+transmission-level and unrelated.
+
+**That the screen is conservative is not a new finding.** EPRI showed a 12.47 kV
+feeder hosting PV to 70% of peak (~4.7x the allowance) in 2013; Sandia/EPRI
+documented it across 16 feeders; California replaced the screen operationally
+with Integration Capacity Analysis (CPUC Resolution E-5172). See
+[LITERATURE.md](LITERATURE.md) for the full record and citations.
+
+What was missing was the *distribution*. Published multiples are single-feeder
+or small-sample. This measures the screen against a controlled population of
+360 synthetic feeders and then actively hunts for a counterexample.
+
+The screen's conservatism is structural, not accidental. It derives from a chain
+of rules of thumb: minimum load on a radial circuit is typically ~30% of annual
+peak, backfeed concern begins near 50% of minimum load, so 50% x 30% = 15% of
+peak (PG&E DIH #094680; NREL/TP-5500-56790, pp. 22-24). Two conservative
+approximations compound.
 
 **Sharpest result:** the screen was conservative in every one of 360 feeders,
 by a median factor of **8x** and never less than **1.4x**, and it stays

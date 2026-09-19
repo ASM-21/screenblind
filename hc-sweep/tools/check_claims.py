@@ -194,6 +194,24 @@ def main() -> int:
         if required not in flat:
             failures.append(f"README must keep the disclaimer: {required!r}")
 
+
+    # Prior-art attribution is load-bearing. The literature search reduced the
+    # claimed contribution in this repo, and the reduction must survive future
+    # edits: deleting the attribution would silently restore an overclaim.
+    for required in ("is not a new finding", "SGIP Fast Track screen", "LITERATURE.md",):
+        if required.lower() not in text.lower():
+            failures.append(f"README must keep the prior-art framing: {required!r}")
+
+    # Novelty language outside the retraction/scoped blockquotes. The literature
+    # search established that the core mechanisms here are already known.
+    # Whitespace-normalised: README prose wraps, so a phrase split across a
+    # line break would never match a per-line check. This exact bug hid a
+    # terminology error until a guard-injection test exposed it.
+    flat_body = " ".join(" ".join(body).split())
+    for phrase in ("we discovered", "for the first time", "novel finding",):
+        if phrase.lower() in flat_body.lower():
+            failures.append(f"novelty overclaim: {phrase!r}")
+
     if failures:
         print(f"{len(failures)} claim(s) drifted:\n")
         for f in failures:
