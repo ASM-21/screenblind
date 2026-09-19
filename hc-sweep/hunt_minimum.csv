@@ -1,0 +1,2 @@
+n_buses,length_km,sc_mva,peak_load_mw,source_z_ohm,line_z_ohm,end_z_ohm,stiffness_ratio,hosting_mw,binding,fast_track_mw,reverse_power_mw,ratio,label
+15,22.0,50.0,1.5,3.1100180000000006,12.408078013939145,15.518096013939145,6.680411474033121,0.322265625,voltage,0.22499999999999998,0.30000000000000004,1.4322916666666667,adversarial_minimum
