@@ -486,3 +486,36 @@ def test_guard_rejects_a_readme_with_the_disclaimer_removed(tmp_path):
     )
     assert proc.returncode != 0
     assert "disclaimer" in proc.stdout
+
+
+def test_guard_rejects_removal_of_prior_art_framing(tmp_path):
+    """The literature search reduced this repo's claimed contribution.
+
+    That reduction has to survive future edits. Deleting the prior-art framing
+    would silently restore an overclaim, so the guard treats it as a build
+    failure, and this test proves the guard fires.
+    """
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    broken = (root / "README.md").read_text() + "\n\nThis is a novel finding.\n"
+    bad = tmp_path / "README.md"
+    bad.write_text(broken)
+
+    script = tmp_path / "check_claims.py"
+    src = (root / "tools" / "check_claims.py").read_text()
+    src = src.replace(
+        "ROOT = Path(__file__).resolve().parents[1]", f'ROOT = Path(r"{root}")'
+    ).replace('README = ROOT / "README.md"', f'README = Path(r"{bad}")')
+    script.write_text(src)
+
+    proc = subprocess.run(
+        [sys.executable, str(script)],
+        capture_output=True, text=True,
+        env={**os.environ, "PYTHONPATH": str(root / "src")},
+    )
+    assert proc.returncode != 0
+    assert "novelty overclaim" in proc.stdout

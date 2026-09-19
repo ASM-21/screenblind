@@ -1,18 +1,24 @@
 # carbon-signal-atlas
 
 **If you shift flexible load using a grid's published carbon signal, do
-emissions actually fall? In 11 of 13 grids, they rise.**
+emissions actually fall? Measured across 13 grid regions: they rise in 11.**
+
+**This mechanism is published prior art**, in Jiang et al. (arXiv:2504.07248,
+ACM e-Energy 2025) and in ACM e-Energy 2024 (DOI 10.1145/3632775.3661953). What
+this repo adds is an empirical measurement across 13 named grid regions with
+two counterexamples, and a predictor of the damage. See
+[LITERATURE.md](LITERATURE.md).
 
 Scheduling a battery against the *average* carbon intensity that grid operators
 publish looks like a saving on the average yardstick and is an increase on the
-marginal one. This tests how far that inversion generalizes, across 13
-balancing authorities on four continents.
+marginal one. This tests how far that inversion generalizes, across 13 grid regions on four continents
+(balancing authorities and bidding zones).
 
-**Sharpest result:** the average signal backfires in 11 of 13 grids, but not
-all, and ES and SE are genuine counterexamples. What predicts the damage is not
-how clean the grid is (r = -0.40) but how the two hourly signals line up
-(r = **-0.91**), so a grid can be screened from two 24-hour profiles with no
-dispatch model at all. A first version of this analysis covered only the seven
+**Sharpest result, and the part not found in the literature:** what predicts
+the damage is not how clean the grid is (r = -0.40) but how the two hourly
+signals line up (r = **-0.91**), so a grid can be screened from two 24-hour
+profiles with no dispatch model at all. The inversion itself backfires in 11 of
+13 grids, with ES and SE as genuine counterexamples. A first version of this analysis covered only the seven
 US grids and reported a universal inversion; adding six more falsified it, and
 the retraction is kept in the README on purpose.
 
@@ -37,7 +43,7 @@ python tools/check_claims.py   # verifies every number in this README
 
 ```
 src/gridsignal/
-  ingest.py     CarbonCast per-BA hourly generation + carbon intensity
+  ingest.py     CarbonCast per-region hourly generation + carbon intensity
   marginal.py   MEF regression with renewable-ramp control; hourly profiles
   dispatch.py   flexible-load dispatch against a signal, scored on a yardstick
   breakeven.py  closed-form criterion for whether dispatch pays at all
