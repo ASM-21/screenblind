@@ -35,7 +35,7 @@ tap position while varying nothing at all.
 
 ```bash
 pip install -e . && pip install pytest
-python -m pytest -q            # 56 tests
+python -m pytest -q            # 57 tests
 python tools/check_claims.py   # verifies every number in this README
 ```
 
@@ -63,7 +63,7 @@ src/hcsweep/
   regulator.py  32-step mid-line voltage regulator, two reverse-flow modes
 tools/          run_sweep.py, run_voltvar.py, run_regulator.py (all resumable),
                 make_*_figures.py, check_claims.py
-tests/          56 tests
+tests/          57 tests
 figures/        8 figures
 ```
 
@@ -283,7 +283,7 @@ python tools/check_claims.py --emit   # dump current values
 ```bash
 python tools/run_sweep.py --tag regulated --target 150 --chunk 50
 python tools/run_sweep.py --tag explicit --target 150 --chunk 50 --explicit
-python -m pytest -q                   # 56 passed
+python -m pytest -q                   # 57 passed
 python tools/run_voltvar.py --chunk 12        # ~20 s per feeder
 python tools/run_regulator.py --chunk 20     # ~11 s per feeder
 python tools/make_figures.py
