@@ -19,7 +19,7 @@ confirmation, not as a new finding. See [LITERATURE.md](LITERATURE.md).
 
 ```bash
 pip install -e . && pip install pytest
-python -m pytest -q                                   # 47 tests
+python -m pytest -q                                   # 48 tests
 PYTHONPATH=src python -m tarifflab.cli regimes        # the headline table
 python tools/check_claims.py                          # verifies every number here
 ```
@@ -48,7 +48,7 @@ src/tarifflab/
   urdb.py        live OpenEI API client (the production ingest path)
   cli.py         Typer CLI
 tools/           make_fixtures.py, make_figures.py, check_claims.py
-tests/           47 tests
+tests/           48 tests
 figures/         5 figures
 ```
 
@@ -205,7 +205,7 @@ PYTHONPATH=src python -m tarifflab.cli decompose --sector commercial
 PYTHONPATH=src python -m tarifflab.cli storage --offset 1.0
 PYTHONPATH=src python -m tarifflab.cli revenue --sector commercial
 
-PYTHONPATH=src python -m pytest tests -q     # 47 passed
+PYTHONPATH=src python -m pytest tests -q     # 48 passed
 python tools/make_figures.py
 ```
 
