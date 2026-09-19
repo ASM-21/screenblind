@@ -12,7 +12,10 @@ bill between **\$192 and \$964** depending only on the compensation rule, a
 net-billing export price would take **94% of retail**, against a ~4.5c/kWh
 avoided cost. Separately, solar cuts a commercial customer's energy charge by
 96% and its demand charge by **6%**, because all twelve billed peaks land in
-hours when the array delivers under 2% of nameplate.
+hours when the array delivers under 2% of nameplate. That second result
+**replicates** Darghouth et al., *Energy Policy* 146:111766 (2020), who report a
+7% median across real commercial tariffs; it is offered as independent
+confirmation, not as a new finding. See [LITERATURE.md](LITERATURE.md).
 
 ```bash
 pip install -e . && pip install pytest
