@@ -1,0 +1,31 @@
+[project]
+name = "tarifflab"
+version = "0.1.0"
+description = "DER net-metering and tariff impact simulator: how much of solar's bill value comes from the export compensation rule rather than the array?"
+keywords = ["net-metering", "tariff", "rate-design", "der", "solar", "urdb", "utility", "electricity-rates", "demand-charge"]
+license = "Apache-2.0"
+authors = [{name = "Andrew Morrissey"}]
+requires-python = ">=3.11"
+dependencies = ["numpy", "pandas", "pydantic>=2", "typer", "matplotlib"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+tarifflab = "tarifflab.cli:app"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+
+[project.urls]
+Homepage = "https://github.com/ASM-21/tariff-explorer"
+Repository = "https://github.com/ASM-21/tariff-explorer"

@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use these findings, please cite this repository."
+title: "tarifflab: DER net-metering and tariff impact simulator"
+abstract: >-
+  DER net-metering and tariff impact simulator: how much of solar's bill value comes from the export compensation rule rather than the array?
+authors:
+  - family-names: "Morrissey"
+    given-names: "Andrew"
+    orcid: "https://orcid.org/0009-0004-8758-2687"
+license: Apache-2.0
+repository-code: "https://github.com/ASM-21/tariff-explorer"
+version: "1.0.0"
+date-released: "2026-08-30"
+keywords:
+  - net-metering
+  - tariff
+  - rate-design
+  - der
+  - solar
+  - urdb
+  - utility
+  - electricity-rates
+  - demand-charge

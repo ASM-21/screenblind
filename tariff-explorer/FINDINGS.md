@@ -1,0 +1,62 @@
+# Findings
+
+Numbered so each claim depends only on those above it.
+
+## Scope conditions (apply to all claims)
+
+**The tariffs are synthetic in their numbers and real in their format.** They
+are URDB-shaped records processed by the same parser a live OpenEI pull uses,
+with values in the range of eastern-PA bundled residential and small-commercial
+tariffs, but they are **not any specific utility's filed rates**. Dollar figures
+illustrate mechanisms; they are not empirical observations of real customers.
+
+8760 hourly profiles for one weather year. PV shape is physical (solar
+geometry, Haurwitz clear-sky, Erbs split, isotropic transposition, cell-temp
+derate) with annual energy calibrated to a stated 1,250 kWh/kW-yr PVWatts
+benchmark. Loads are synthetic but temperature-responsive, so cooling/PV
+coincidence is preserved. Single meter, no ratchet unless declared, tiers
+priced from the first tier up.
+
+## What would falsify the argument
+
+Running the engine on real filed tariffs and finding the export-regime spread
+is small relative to the array's contribution. That is the single highest-value
+contribution anyone can make and needs only an OpenEI API key.
+
+---
+
+**Claim 1. The export compensation rule dominates the hardware.** Same
+customer, same 8 kW array, same 100% offset: annual bill ranges from $192
+(annual true-up at retail) to $964 (interval net billing at $0.045), a $772/yr
+spread. *Reproduce:* `python -m tarifflab.cli regimes`.
+
+**Claim 2. Matching annual net metering requires an export price near retail.**
+Break-even is $0.165/kWh against a $0.175 blended retail rate, 94% of retail,
+versus a ~$0.045 avoided cost. *Rests on:* claim 1. *Reproduce:* `cli
+breakeven`. *Caveat:* almost certainly tariff-dependent; not a national number.
+
+**Claim 3. The netting period is a larger lever than the export price.**
+*Rests on:* claims 1-2. **This is the least-corroborated claim here.** The
+literature treats both as levers but rarely ranks them; SEIA and state PUC
+records assert the ordering qualitatively. Treat as a hypothesis this engine
+supports, not an established result.
+
+**Claim 4. Solar erases a commercial energy charge and barely touches the
+demand charge.** At 100% offset, energy falls 95.6% and billed demand 6.4%,
+because all 12 monthly billed peaks occur in hours when the array delivers
+under 2% of nameplate. *Rests on:* independent of claims 1-3.
+*Status:* **this replicates** Darghouth et al., *Energy Policy* 146:111766
+(2020), who report a 7% median. Offered as confirmation, not discovery.
+
+**Claim 5. A small battery does what a large array cannot.** A 10 kW battery
+cuts seven times more demand charge than the entire 96 kW array. *Rests on:*
+claim 4. *Prior art:* the Darghouth companion study reports 42% median for
+solar-plus-storage versus 7% for PV alone; consistent in direction.
+
+---
+
+## Provenance
+
+`tools/check_claims.py` recomputes all 15 quoted figures from the engine and
+fails the build on drift, on deletion of the synthetic-fixture caveat or the
+prior-art framing, and on novelty language.
