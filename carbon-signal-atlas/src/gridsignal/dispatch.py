@@ -31,6 +31,16 @@ class Flexible:
     daily_kwh: float = 20.0  # energy shifted per day
     hours_per_block: int = 4  # hours to charge (and to discharge) each day
     round_trip: float = 0.88
+    # Two modeling choices a careful reviewer could have made instead. Both
+    # default off so the headline results are reproduced unchanged; the
+    # robustness module (robustness.py) re-runs the atlas with each switched on.
+    chronological: bool = False
+    """Battery starts each day empty: it may only discharge energy it has
+    already charged that day, so every charge hour must precede every
+    discharge hour. The default block dispatcher ignores order."""
+    skip_unprofitable: bool = False
+    """Idle on any day where the scheduler's own signal says the cycle cannot
+    pay for its round-trip losses, instead of cycling regardless."""
 
     @property
     def kwh_per_hour(self) -> float:
@@ -90,14 +100,48 @@ def dispatch_profile(
     """
     out = np.zeros(len(index), dtype=float)
     charge_kwh = flex.kwh_per_hour / flex.round_trip
+    k = flex.hours_per_block
     for pos in _daily_blocks(index):
         day_signal = signal[pos]
-        order = np.argsort(day_signal)
-        cheap = pos[order[: flex.hours_per_block]]
-        dear = pos[order[-flex.hours_per_block :]]
-        out[cheap] += charge_kwh
-        out[dear] -= flex.kwh_per_hour
+        if flex.chronological:
+            cheap_local, dear_local = _chronological_blocks(
+                day_signal, k, flex.round_trip
+            )
+        else:
+            order = np.argsort(day_signal)
+            cheap_local, dear_local = order[:k], order[-k:]
+
+        if flex.skip_unprofitable:
+            # The scheduler's own view of the cycle: energy returned in dear
+            # hours against energy drawn in cheap hours, losses included.
+            gain = day_signal[dear_local].sum() - day_signal[cheap_local].sum() / flex.round_trip
+            if gain <= 0:
+                continue
+
+        out[pos[cheap_local]] += charge_kwh
+        out[pos[dear_local]] -= flex.kwh_per_hour
     return out
+
+
+def _chronological_blocks(
+    day_signal: np.ndarray, k: int, round_trip: float
+) -> tuple[np.ndarray, np.ndarray]:
+    """Best charge/discharge hours subject to charging before discharging.
+
+    Tries every split hour t, charging in the k lowest-signal hours before t
+    and discharging in the k highest after it, and keeps the split that the
+    scheduler's own signal rates best. Exhaustive over 24 splits, so optimal
+    for a single daily cycle of k-hour blocks.
+    """
+    n = len(day_signal)
+    best, best_val = None, -np.inf
+    for t in range(k, n - k + 1):
+        before = np.argsort(day_signal[:t])[:k]
+        after = t + np.argsort(day_signal[t:])[-k:]
+        val = day_signal[after].sum() - day_signal[before].sum() / round_trip
+        if val > best_val:
+            best_val, best = val, (before, after)
+    return best
 
 
 def evaluate(

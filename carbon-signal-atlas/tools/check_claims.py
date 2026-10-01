@@ -24,7 +24,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-import numpy as np  # noqa: E402
+import numpy as np
+import pandas as pd  # noqa: E402
 
 from gridsignal.breakeven import criterion_table, loss_floor  # noqa: E402
 from gridsignal.dispatch import Flexible  # noqa: E402
@@ -60,7 +61,25 @@ def compute() -> dict[str, float | int | str]:
         ok["average_signal_pct"],
     )[0, 1]
 
-    return {
+    # Adversarial re-run under alternative dispatchers (FINDINGS claim 7).
+    # Read from results/, written by tools/run_robustness.py. Recomputing here
+    # cost ~40 s per guard run; tests/test_gridsignal.py confirms the files are
+    # still what the code produces.
+    rob = pd.read_csv(ROOT / "results" / "robustness_table.csv").set_index("variant")
+    pr = pd.read_csv(ROOT / "results" / "robustness_per_region.csv", index_col=0)
+    rob_vals = {
+        "rob_worse_min": int(rob["n_worse"].min()),
+        "rob_worse_max": int(rob["n_worse"].max()),
+        "rob_shape_weakest": float(rob["corr_shape"].max()),
+        "rob_clean_weakest": float(rob["corr_clean"].max()),
+        "rob_median_both": float(rob.loc["both", "penalty_median"]),
+        "rob_median_base": float(rob.loc["baseline", "penalty_median"]),
+        "rob_pjm_both": float(pr.loc["PJM", "both"]),
+        "rob_es_chrono": float(pr.loc["ES", "chronological"]),
+        "rob_se_always_negative": int((pr.loc["SE"] < 0).all()),
+    }
+
+    return {**rob_vals,
         "n_regions": s["n_regions"],
         "n_worse": s["n_worse_on_marginal"],
         "n_inverted": s["n_inverted"],
@@ -95,21 +114,30 @@ def compute() -> dict[str, float | int | str]:
 # `scale` converts the code's units into the README's: a value stored as a
 # fraction but quoted as a percent needs scale=100.
 CLAIMS: list[tuple[str, str, float | None, float]] = [
-    ("11 of 13", "n_worse", None, 1.0),
+    ("11 of 13 grid regions,", "n_worse", None, 1.0),
+    ("11 of 13 |", "n_worse", None, 1.0),
+    ("11 of 13 grids.", "n_worse", None, 1.0),
+    ("11 of 13\"", "n_worse", None, 1.0),
     ("9 of 13", "n_inverted", None, 1.0),
     ("**+33.0%**", "isne_penalty", 0.05, 1.0),
     ("**+28.2%**", "pjm_penalty", 0.05, 1.0),
     ("**+1.9%**", "nyiso_penalty", 0.05, 1.0),
     ("**-2.9%**", "es_penalty", 0.05, 1.0),
-    ("+11.2%", "pl_marginal", 0.05, 1.0),
-    ("+4.9%", "de_marginal", 0.05, 1.0),
+    ("+11.2%**", "pl_marginal", 0.05, 1.0),
+    ("+11.2%),", "pl_marginal", 0.05, 1.0),
+    ("+4.9%**", "de_marginal", 0.05, 1.0),
+    ("+4.9%)", "de_marginal", 0.05, 1.0),
     ("-0.57", "corr_min", 0.01, 1.0),
     ("+0.64", "corr_max", 0.01, 1.0),
-    ("437.8", "pjm_mef", 0.1, 1.0),
+    ("437.8 kg/MWh", "pjm_mef", 0.1, 1.0),
+    ("437.8 |", "pjm_mef", 0.1, 1.0),
     ("-471.9", "pjm_ren_coef", 0.1, 1.0),
     ("0.007", "de_r2_nc", 0.001, 1.0),
-    ("13.6%", "loss_floor", 0.05, 100.0),
-    ("2.3%", "pl_block_spread", 0.05, 100.0),
+    ("13.6% loss", "loss_floor", 0.05, 100.0),
+    ("13.6%**", "loss_floor", 0.05, 100.0),
+    ("13.6% at", "loss_floor", 0.05, 100.0),
+    ("2.3% |", "pl_block_spread", 0.05, 100.0),
+    ("2.3%**", "pl_block_spread", 0.05, 100.0),
 ]
 
 
@@ -120,12 +148,23 @@ def _fmt(v):
 FINDINGS_CLAIMS = [
     ("11 of 13", "n_worse", None, 1.0),
     ("(9 of 13)", "n_inverted", None, 1.0),
-    ("-0.40", "corr_vs_clean_share", 0.01, 1.0),
-    ("-0.91", "corr_vs_signal_shape", 0.01, 1.0),
+    ("-0.40;", "corr_vs_clean_share", 0.01, 1.0),
+    ("-0.40 to", "corr_vs_clean_share", 0.01, 1.0),
+    ("-0.91**.", "corr_vs_signal_shape", 0.01, 1.0),
+    ("-0.91,", "corr_vs_signal_shape", 0.01, 1.0),
     ("0.007 to 0.975", "de_r2_nc", 0.001, 1.0),
     ("0.975", "de_r2", 0.001, 1.0),
     ("13.6% round-trip", "loss_floor", 0.05, 100.0),
     ("2.3% of mean", "pl_block_spread", 0.05, 100.0),
+    # claim 7, the adversarial re-run
+    ("**11 to 12 of 13**", "rob_worse_min", None, 1.0),
+    ("to 12 of 13**", "rob_worse_max", None, 1.0),
+    ("**-0.83**", "rob_shape_weakest", 0.01, 1.0),
+    ("**-0.11**", "rob_clean_weakest", 0.01, 1.0),
+    ("15.1% to", "rob_median_base", 0.05, 1.0),
+    ("**9.4%**", "rob_median_both", 0.05, 1.0),
+    ("**12.7%**", "rob_pjm_both", 0.05, 1.0),
+    ("**harmed by 7.6%**", "rob_es_chrono", 0.05, 1.0),
 ]
 
 
@@ -148,6 +187,13 @@ def check_document(path, claims, vals, label):
             continue
         if quoted not in flat:
             out.append(f"{label} no longer contains {quoted!r} ({key})")
+            continue
+        # A quote must identify exactly one place in the document. Otherwise
+        # corrupting one copy of a repeated number passes, because the guard
+        # finds the other copy. This hole was found when a FINDINGS edit
+        # restated a figure and a drift-injection test stopped failing.
+        if flat.count(quoted) > 1:
+            out.append(f"{label} quotes {quoted!r} {flat.count(quoted)} times; a drift in one copy would hide behind another. Quote enough surrounding text to make it unique ({key})")
             continue
         actual = vals[key]
         if tol is None:
@@ -183,6 +229,9 @@ def main() -> int:
     for quoted, key, tol, scale in CLAIMS:
         if quoted not in claims_text:
             failures.append(f"README no longer contains {quoted!r} (claim {key})")
+            continue
+        if claims_text.count(quoted) > 1:
+            failures.append(f"README quotes {quoted!r} {claims_text.count(quoted)} times; a drift in one copy would hide behind another. Quote enough surrounding text to make it unique ({key})")
             continue
         actual = vals[key]
         if tol is None:

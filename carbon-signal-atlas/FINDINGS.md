@@ -21,8 +21,9 @@ storage and renewables since. Rankings are more durable than levels.
 
 A grid inside this panel where scheduling on the average signal reduces
 marginal emissions **and** the two hourly signals are anti-correlated. That
-would break the mechanism in claim 4. ES and SE already show the average signal
-helping, but both have positively-correlated signals, which is consistent.
+would break the mechanism in claim 4. SE shows the average signal helping
+under every dispatcher tested, but its signals are positively correlated,
+which is consistent.
 
 ---
 
@@ -31,16 +32,23 @@ increase marginal emissions.** This is not this repo's finding. Jiang et al.
 (arXiv:2504.07248, ACM e-Energy 2025) and ACM e-Energy 2024 (DOI
 10.1145/3632775.3661953) established it. *Reproduce:* see LITERATURE.md.
 
-**Claim 2. It holds in 11 of 13 grid regions, and fails in 2.** ES and SE are
-genuine counterexamples where the average signal helps. An earlier version of
-this analysis covered only the 7 US regions and reported a universal inversion;
-that was an artifact of region selection and is retracted in the README.
-*Rests on:* claim 1. *Reproduce:* `python tools/make_figures.py`.
+**Claim 2. It holds in 11 of 13 grid regions under the headline dispatcher,
+and in 11 to 12 of 13 under every alternative tested. Only SE is a robust
+counterexample.** *Rescoped in place: this claim previously named ES and SE as
+genuine counterexamples. An adversarial re-run (claim 7) showed ES is one only
+under the simplified dispatcher.* SE helps under all four dispatch variants.
+ES helps by 2.9% when the scheduler may discharge before it charges, and is
+**harmed by 7.6%** once charging must come first. An earlier version of this
+analysis also covered only the 7 US regions and reported a universal
+inversion; that was an artifact of region selection and is retracted in the
+README. *Rests on:* claim 1. *Reproduce:* `python tools/make_figures.py`,
+`gridsignal.robustness.per_region()`.
 
 **Claim 3. There are two distinct failure modes, not one.** Inversion, where
 the signal picks actively wrong hours (9 of 13), and the round-trip loss floor,
 where it picks the right hours but the gain cannot pay for losses (NYISO, NL).
-Only ES and SE clear both bars. *Rests on:* claim 2. *Reproduce:*
+Under the headline dispatcher only ES and SE clear both bars; per claim 2, ES
+clears them only under that dispatcher. *Rests on:* claim 2. *Reproduce:*
 `breakeven.py`.
 
 ![Two failure modes: wrong hours (inversion) versus right hours that cannot pay for round-trip losses](figures/04_failure_modes.png)
@@ -69,6 +77,31 @@ Omitting it takes DE from R2 0.007 to 0.975 and its marginal factor from 27 to
 not a new methodological claim. *Reproduce:* `marginal.py`, `fit_table()`.
 
 ![Dropping the renewable-ramp control collapses the fit most where renewables dominate](figures/03_renewable_control.png)
+
+**Claim 7. The headline survives a more realistic dispatcher; its magnitudes
+and one counterexample do not.** The headline numbers came from a block
+dispatcher that picks each day's cheapest and dearest hours regardless of
+order, and cycles every day whether or not it pays. A reviewer could
+reasonably have chosen otherwise, so the full analysis was re-run under three
+alternatives: a battery that must charge before it discharges, a scheduler
+that idles on days its own signal says cannot cover losses, and both together.
+
+- **Count:** the average signal backfires in **11 to 12 of 13** regions under
+  every variant. Survives.
+- **Predictor:** r stays between **-0.83** and -0.91, while the clean-share
+  correlation decays from -0.40 to **-0.11**. Survives, and its lead over
+  grid cleanliness widens.
+- **Counterexamples:** only SE is robust. ES flips (claim 2). Rescoped.
+- **Magnitude:** under the most realistic variant the median penalty falls from
+  15.1% to **9.4%**, and PJM from 28.2% to **12.7%**. An earlier constrained-MILP
+  build measured 10.5% for PJM; that gap had been attributed to the dispatcher
+  without being tested, and this confirms the attribution.
+
+![Penalty by region under four dispatch assumptions](figures/06_robustness.png)
+
+*Rests on:* claims 2-4. *Reproduce:* `gridsignal.robustness.robustness_table()`.
+*Falsified by:* a fifth defensible dispatcher under which the predictor's
+correlation weakens past the clean-share one.
 
 ---
 

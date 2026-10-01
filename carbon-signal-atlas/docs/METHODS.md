@@ -35,7 +35,9 @@ the original framing.**
   +10.4% marginal spread against a 13.6% loss floor, so it still ends up
   slightly worse.
 
-Only ES and SE clear both bars.
+Only ES and SE clear both bars under the headline dispatcher; ES stops
+clearing them once the battery must charge before it discharges (FINDINGS
+claim 7).
 
 **3. Optimizing on the correct signal is not sufficient either.** In DE (+4.9%)
 and PL (+11.2%), a perfectly-informed scheduler following the marginal signal
@@ -180,3 +182,15 @@ of a counterexample.
   separate the dispatch-model effect from the signal effect cleanly.
 - Price co-optimization (the A4 brief's full scope) still unbuilt: it needs
   LMPs, which remain blocked on egress.
+
+
+## Adversarial re-run under alternative dispatchers
+
+The headline dispatcher picks each day's cheapest and dearest hours regardless
+of order, and cycles daily whether or not it pays. `robustness.py` re-runs the
+full analysis three more ways: charging must precede discharging; the scheduler
+idles when its own signal says a cycle cannot cover losses; and both together.
+Results are written once to `results/` by `tools/run_robustness.py`, read by the
+claim guard, and checked for freshness by a test, so the roughly 40-second
+re-run is paid once rather than on every guard invocation. What survived and
+what did not is FINDINGS claim 7.

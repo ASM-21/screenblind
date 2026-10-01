@@ -562,3 +562,124 @@ def test_guard_rejects_a_drifted_number_in_findings(tmp_path):
                           capture_output=True, text=True, env=env, cwd=str(work))
     assert proc.returncode != 0, proc.stdout
     assert "FINDINGS" in proc.stdout
+
+
+# ---- adversarial re-run under alternative dispatchers --------------------
+
+
+@pytest.fixture(scope="module")
+def robustness(regions):
+    from gridsignal.robustness import per_region, robustness_table
+
+    return robustness_table(regions).set_index("variant"), per_region(regions)
+
+
+def test_defaults_reproduce_the_headline_dispatcher():
+    """The alternatives must be opt-in, or every headline number silently moves."""
+    f = Flexible()
+    assert f.chronological is False and f.skip_unprofitable is False
+
+
+def test_chronological_dispatch_charges_before_it_discharges(pjm):
+    """A battery that starts the day empty cannot discharge first."""
+    from gridsignal.dispatch import _daily_blocks
+
+    shift = dispatch_profile(pjm.index, pjm.intensity, Flexible(chronological=True))
+    for pos in _daily_blocks(pjm.index)[:60]:
+        day = shift[pos]
+        charge, discharge = np.flatnonzero(day > 0), np.flatnonzero(day < 0)
+        assert charge.max() < discharge.min()
+
+
+def test_unordered_dispatch_does_violate_chronology(pjm):
+    """The reason the re-run exists: the headline dispatcher breaks ordering."""
+    from gridsignal.dispatch import _daily_blocks
+
+    shift = dispatch_profile(pjm.index, pjm.intensity, Flexible())
+    violations = 0
+    for pos in _daily_blocks(pjm.index):
+        day = shift[pos]
+        if np.flatnonzero(day > 0).max() > np.flatnonzero(day < 0).min():
+            violations += 1
+    assert violations > 0
+
+
+def test_skip_unprofitable_idles_when_the_spread_cannot_pay(pjm):
+    flat = np.full(len(pjm.index), 300.0)
+    shift = dispatch_profile(pjm.index, flat, Flexible(skip_unprofitable=True))
+    assert np.allclose(shift, 0.0)
+
+
+def test_count_survives_every_dispatcher(robustness):
+    table, _ = robustness
+    assert table["n_worse"].between(11, 12).all()
+
+
+def test_only_se_is_a_robust_counterexample(robustness):
+    """ES was listed as a counterexample; it is one only under unordered blocks."""
+    _, pr = robustness
+    assert (pr.loc["SE"] < 0).all()
+    assert pr.loc["ES", "baseline"] < 0
+    assert pr.loc["ES", "chronological"] > 0
+
+
+def test_predictor_survives_every_dispatcher(robustness):
+    """Signal shape keeps predicting the damage, and beats cleanliness by more."""
+    table, _ = robustness
+    assert (table["corr_shape"] < -0.8).all()
+    assert (table["corr_shape"] < table["corr_clean"]).all()
+    assert table.loc["both", "corr_clean"] > table.loc["baseline", "corr_clean"]
+
+
+def test_realistic_dispatch_lands_near_the_constrained_milp(robustness):
+    """The PJM magnitude gap was attributed to the dispatcher; this tests it."""
+    _, pr = robustness
+    assert pr.loc["PJM", "baseline"] > 25.0
+    assert 8.0 < pr.loc["PJM", "both"] < 15.0
+
+
+def test_robustness_results_file_is_what_the_code_produces(robustness):
+    """The guard reads results/; this is what keeps those files honest."""
+    import pandas as pd
+    from pathlib import Path
+
+    table, pr = robustness
+    root = Path(__file__).resolve().parents[1] / "results"
+    saved = pd.read_csv(root / "robustness_table.csv").set_index("variant")
+    saved_pr = pd.read_csv(root / "robustness_per_region.csv", index_col=0)
+    for col in ("n_worse", "corr_shape", "corr_clean", "penalty_median"):
+        assert np.allclose(saved[col].astype(float), table[col].astype(float), atol=1e-5), col
+    assert np.allclose(saved_pr.loc[pr.index, pr.columns].values, pr.values, atol=1e-5)
+
+
+def test_guard_rejects_a_quote_that_appears_twice(tmp_path):
+    """A quoted number must identify one place, or a drift can hide.
+
+    If a figure appears twice and the guard only checks that it appears at
+    all, corrupting one copy passes because the guard finds the other. This
+    hole was real: it masked an injected drift in FINDINGS.md.
+    """
+    import importlib.util
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    spec = importlib.util.spec_from_file_location("cc", root / "tools" / "check_claims.py")
+    cc = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cc)
+    quoted = cc.CLAIMS[0][0]
+
+    bad = tmp_path / "README.md"
+    bad.write_text((root / "README.md").read_text() + "\n\nRestated: " + quoted + "\n")
+    script = tmp_path / "check_claims.py"
+    src = (root / "tools" / "check_claims.py").read_text()
+    src = src.replace(
+        "ROOT = Path(__file__).resolve().parents[1]", f'ROOT = Path(r"{root}")'
+    ).replace('README = ROOT / "README.md"', f'README = Path(r"{bad}")')
+    script.write_text(src)
+    proc = subprocess.run([sys.executable, str(script)], capture_output=True, text=True,
+                          env={**os.environ, "PYTHONPATH": str(root / "src")})
+    assert proc.returncode != 0
+    assert "would hide behind another" in proc.stdout

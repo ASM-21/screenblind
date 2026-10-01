@@ -312,3 +312,36 @@ def test_guard_rejects_a_drifted_number_in_findings(tmp_path):
                           capture_output=True, text=True, env=env, cwd=str(work))
     assert proc.returncode != 0, proc.stdout
     assert "FINDINGS" in proc.stdout
+
+
+def test_guard_rejects_a_quote_that_appears_twice(tmp_path):
+    """A quoted number must identify one place, or a drift can hide.
+
+    If a figure appears twice and the guard only checks that it appears at
+    all, corrupting one copy passes because the guard finds the other. This
+    hole was real: it masked an injected drift in FINDINGS.md.
+    """
+    import importlib.util
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    spec = importlib.util.spec_from_file_location("cc", root / "tools" / "check_claims.py")
+    cc = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cc)
+    quoted = cc.CLAIMS[0][0]
+
+    bad = tmp_path / "README.md"
+    bad.write_text((root / "README.md").read_text() + "\n\nRestated: " + quoted + "\n")
+    script = tmp_path / "check_claims.py"
+    src = (root / "tools" / "check_claims.py").read_text()
+    src = src.replace(
+        "ROOT = Path(__file__).resolve().parents[1]", f'ROOT = Path(r"{root}")'
+    ).replace('README = ROOT / "README.md"', f'README = Path(r"{bad}")')
+    script.write_text(src)
+    proc = subprocess.run([sys.executable, str(script)], capture_output=True, text=True,
+                          env={**os.environ, "PYTHONPATH": str(root / "src")})
+    assert proc.returncode != 0
+    assert "would hide behind another" in proc.stdout

@@ -104,17 +104,26 @@ def compute() -> dict:
 # quoted text -> (key, tolerance, scale)
 CLAIMS: list[tuple[str, str, float | None, float]] = [
     ("in **9 of 10** against", "lever_nv_wins", 0.5, 1.0),
-    ("$192", "trueup_retail_bill", 1.0, 1.0),
-    ("$964", "net_billing_bill", 1.0, 1.0),
-    ("$772", "regime_spread", 1.0, 1.0),
+    ("$192 and", "trueup_retail_bill", 1.0, 1.0),
+    ("$192 to", "trueup_retail_bill", 1.0, 1.0),
+    ("$192 |", "trueup_retail_bill", 1.0, 1.0),
+    ("$964**", "net_billing_bill", 1.0, 1.0),
+    ("$964 a", "net_billing_bill", 1.0, 1.0),
+    ("$964 |", "net_billing_bill", 1.0, 1.0),
+    ("$772/yr**", "regime_spread", 1.0, 1.0),
+    ("$772/yr spread**", "regime_spread", 1.0, 1.0),
     ("$249", "trueup_ptc_bill", 1.0, 1.0),
     ("$438", "monthly_expire_bill", 1.0, 1.0),
     ("50.3%", "net_billing_savings_pct", 0.1, 1.0),
     ("90.1%", "trueup_retail_savings_pct", 0.1, 1.0),
-    ("94%", "breakeven_pct_of_retail", 1.0, 1.0),
+    ("94% of retail**, against", "breakeven_pct_of_retail", 1.0, 1.0),
+    ("94% of retail**, versus", "breakeven_pct_of_retail", 1.0, 1.0),
     ("3.7x", "breakeven_vs_avoided", 0.1, 1.0),
     ("95.6%", "com_energy_cut", 0.1, 1.0),
-    ("6.4%", "com_demand_cut", 0.1, 1.0),
+    ("6.4%,", "com_demand_cut", 0.1, 1.0),
+    ("6.4%**", "com_demand_cut", 0.1, 1.0),
+    ("6.4% |", "com_demand_cut", 0.1, 1.0),
+    ("6.4%\"", "com_demand_cut", 0.1, 1.0),
     ("75.8%", "com_bill_cut", 0.1, 1.0),
     ("7.1%", "com_demand_cut_at_150", 0.1, 1.0),
     ("44.3%", "storage_10kw_cut", 0.1, 1.0),
@@ -159,6 +168,13 @@ def check_document(path, claims, vals, label):
         if quoted not in flat:
             out.append(f"{label} no longer contains {quoted!r} ({key})")
             continue
+        # A quote must identify exactly one place in the document. Otherwise
+        # corrupting one copy of a repeated number passes, because the guard
+        # finds the other copy. This hole was found when a FINDINGS edit
+        # restated a figure and a drift-injection test stopped failing.
+        if flat.count(quoted) > 1:
+            out.append(f"{label} quotes {quoted!r} {flat.count(quoted)} times; a drift in one copy would hide behind another. Quote enough surrounding text to make it unique ({key})")
+            continue
         actual = vals[key]
         if tol is None:
             if str(actual) not in quoted:
@@ -193,6 +209,9 @@ def main() -> int:
     for quoted, key, tol, scale in CLAIMS:
         if quoted not in claims_text:
             failures.append(f"README no longer contains {quoted!r} ({key})")
+            continue
+        if claims_text.count(quoted) > 1:
+            failures.append(f"README quotes {quoted!r} {claims_text.count(quoted)} times; a drift in one copy would hide behind another. Quote enough surrounding text to make it unique ({key})")
             continue
         nums = re.findall(r"-?[\d,]+\.?\d*", quoted)
         claimed = float(nums[0].replace(",", ""))

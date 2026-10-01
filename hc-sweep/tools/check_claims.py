@@ -103,15 +103,26 @@ def compute() -> dict:
 
 # quoted text -> (key, tolerance, scale). None tolerance = integer/text match.
 CLAIMS: list[tuple[str, str, float | None, float]] = [
-    ("300 of 300", "n_total", None, 1.0),
-    ("2.30x", "ratio_min", 0.01, 1.0),
+    ("300 of 300 sampled", "n_total", None, 1.0),
+    ("300 of 300.**", "n_total", None, 1.0),
+    ("2.30x**.", "ratio_min", 0.01, 1.0),
+    ("2.30x |", "ratio_min", 0.01, 1.0),
+    ("2.30x** to", "ratio_min", 0.01, 1.0),
+    ("2.30x,", "ratio_min", 0.01, 1.0),
+    ("2.30x unregulated.", "ratio_min", 0.01, 1.0),
     ("41.24x", "ratio_max", 0.01, 1.0),
-    ("8.03x", "ratio_median", 0.01, 1.0),
-    ("-0.39", "corr_end_z_raw", 0.01, 1.0),
+    ("of **8.03x**", "ratio_median", 0.01, 1.0),
+    ("8.03x |", "ratio_median", 0.01, 1.0),
+    ("8.03x**.", "ratio_median", 0.01, 1.0),
+    ("-0.39**", "corr_end_z_raw", 0.01, 1.0),
+    ("-0.39.", "corr_end_z_raw", 0.01, 1.0),
     ("-0.53", "corr_end_z_partial", 0.01, 1.0),
     ("-0.54", "corr_line_z_partial", 0.02, 1.0),
     ("-0.07", "corr_source_z_partial", 0.02, 1.0),
-    ("1.43x", "hunt_min_ratio", 0.01, 1.0),
+    ("1.43x**.", "hunt_min_ratio", 0.01, 1.0),
+    ("1.43x |", "hunt_min_ratio", 0.01, 1.0),
+    ("1.43x**,", "hunt_min_ratio", 0.01, 1.0),
+    ("1.43x to", "hunt_min_ratio", 0.01, 1.0),
     # volt-var audit
     ("1.485x", "vv_volt_median", 0.01, 1.0),
     ("0.997x", "vv_therm_max", 0.01, 1.0),
@@ -122,7 +133,8 @@ CLAIMS: list[tuple[str, str, float | None, float]] = [
     ("3.34x", "reg_bi_min", 0.01, 1.0),
     ("1.92x", "reg_lk_min", 0.01, 1.0),
     ("20% of the sample", "reg_rescued_pct", 1.0, 1.0),
-    ("median 22%", "reg_locked_cost_pct", 1.0, 1.0),
+    ("median 22%,", "reg_locked_cost_pct", 1.0, 1.0),
+    ("median 22% of", "reg_locked_cost_pct", 1.0, 1.0),
 ]
 
 
@@ -130,7 +142,8 @@ FINDINGS_CLAIMS = [
     ("8.03x", "ratio_median", 0.01, 1.0),
     ("2.30x", "ratio_min", 0.01, 1.0),
     ("41.24x", "ratio_max", 0.01, 1.0),
-    ("1.43x", "hunt_min_ratio", 0.01, 1.0),
+    ("1.43x, well", "hunt_min_ratio", 0.01, 1.0),
+    ("1.43x, below", "hunt_min_ratio", 0.01, 1.0),
     ("~91%", "frac_voltage_bound", 1.0, 100.0),
     ("-0.54", "corr_line_z_partial", 0.02, 1.0),
     ("-0.07", "corr_source_z_partial", 0.02, 1.0),
@@ -163,6 +176,13 @@ def check_document(path, claims, vals, label):
             continue
         if quoted not in flat:
             out.append(f"{label} no longer contains {quoted!r} ({key})")
+            continue
+        # A quote must identify exactly one place in the document. Otherwise
+        # corrupting one copy of a repeated number passes, because the guard
+        # finds the other copy. This hole was found when a FINDINGS edit
+        # restated a figure and a drift-injection test stopped failing.
+        if flat.count(quoted) > 1:
+            out.append(f"{label} quotes {quoted!r} {flat.count(quoted)} times; a drift in one copy would hide behind another. Quote enough surrounding text to make it unique ({key})")
             continue
         actual = vals[key]
         if tol is None:
@@ -201,6 +221,9 @@ def main() -> int:
             continue
         if quoted not in claims_text:
             failures.append(f"README no longer contains {quoted!r} ({key})")
+            continue
+        if claims_text.count(quoted) > 1:
+            failures.append(f"README quotes {quoted!r} {claims_text.count(quoted)} times; a drift in one copy would hide behind another. Quote enough surrounding text to make it unique ({key})")
             continue
         actual = vals[key]
         if tol is None:

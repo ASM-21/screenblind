@@ -212,6 +212,39 @@ def fig_predictors(tables):
     plt.close(fig)
 
 
+def fig_robustness(regions):
+    """Penalty per region under each dispatch assumption."""
+    from gridsignal.robustness import per_region
+
+    pr = per_region(regions)
+    order = pr["baseline"].sort_values().index
+    styles = {
+        "baseline": ("o", "#888888", "headline (unordered blocks)"),
+        "chronological": ("s", AVG_C, "charge before discharge"),
+        "skip_unprofitable": ("^", "#D99441", "idle when unprofitable"),
+        "both": ("D", MARG_C, "both (most realistic)"),
+    }
+    fig, ax = plt.subplots(figsize=(10.5, 6.4))
+    y = np.arange(len(order))
+    for i, (col, (marker, color, label)) in enumerate(styles.items()):
+        ax.scatter(pr.loc[order, col], y + (i - 1.5) * 0.15, marker=marker,
+                   s=46, color=color, label=label, zorder=3)
+    ax.axvline(0, color=INK, lw=1.3)
+    ax.set_yticks(y)
+    ax.set_yticklabels(order, fontsize=9.5)
+    ax.set_xlabel("Change in marginal CO2 from scheduling on the average signal (%)",
+                  fontsize=11)
+    ax.set_title(
+        "The count survives every dispatcher; the counterexample ES does not\n"
+        "Right of zero, the average signal backfires",
+        fontsize=12.5, fontweight="bold")
+    ax.legend(frameon=False, fontsize=9, loc="lower right")
+    _clean(ax)
+    fig.tight_layout()
+    fig.savefig(FIGDIR / "06_robustness.png", dpi=150, bbox_inches="tight")
+    plt.close(fig)
+
+
 def main():
     FIGDIR.mkdir(parents=True, exist_ok=True)
     regions = load_all()
@@ -221,6 +254,7 @@ def main():
     fig_control(regions)
     fig_failure_modes(regions)
     fig_predictors(tables)
+    fig_robustness(regions)
     s = summarize(tables)
     print(
         f"ok  {s['n_worse_on_marginal']}/{s['n_regions']} worse | "
