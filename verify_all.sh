@@ -18,11 +18,15 @@ echo "==> creating venv at $VENV"
 # --copies for the same reason: no symlinks required.
 python3 -m venv --copies "$VENV" || exit 1
 PY="$VENV/bin/python"
-"$PY" -m pip install --quiet --upgrade pip pytest || exit 1
+"$PY" -m pip install --quiet --upgrade pip || exit 1
+"$PY" -m pip install --quiet -c "$ROOT/constraints.txt" pytest || exit 1
 
+# Installed under the lockfile, so results and figures are reproduced with the
+# exact versions they were verified under rather than whatever is newest.
 for repo in "${REPOS[@]}"; do
   echo "==> installing $repo"
-  "$PY" -m pip install --quiet -e "$ROOT/$repo" || FAILED+=("$repo:install")
+  "$PY" -m pip install --quiet -c "$ROOT/constraints.txt" -e "$ROOT/$repo" \
+    || FAILED+=("$repo:install")
 done
 
 for repo in "${REPOS[@]}"; do

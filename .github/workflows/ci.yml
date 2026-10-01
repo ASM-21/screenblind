@@ -25,8 +25,8 @@ jobs:
       - name: Install all three packages
         run: |
           python -m pip install --upgrade pip
-          pip install pytest
-          pip install -e hc-sweep -e carbon-signal-atlas -e tariff-explorer
+          pip install -c constraints.txt pytest
+          pip install -c constraints.txt -e hc-sweep -e carbon-signal-atlas -e tariff-explorer
 
       - name: hc-sweep tests and claim guard
         working-directory: hc-sweep
@@ -45,6 +45,21 @@ jobs:
         run: |
           python -m pytest -q
           python tools/check_claims.py
+
+      - name: Committed figures are exactly what the code produces
+        # Every figure is regenerated from the committed results and compared
+        # byte-for-byte with the committed PNG. This exists because a release
+        # candidate once shipped figures from an earlier commit, including one
+        # whose title had already been found to be wrong. Byte equality holds
+        # only under constraints.txt, which is why that file is mandatory.
+        run: |
+          (cd hc-sweep && python tools/make_figures.py \
+                       && python tools/make_voltvar_figures.py \
+                       && python tools/make_regulator_figures.py)
+          (cd carbon-signal-atlas && PYTHONPATH=src python tools/make_figures.py)
+          (cd tariff-explorer && PYTHONPATH=src python tools/make_figures.py)
+          git diff --exit-code --stat -- '*/figures/*.png' \
+            || (echo "Figures in the repo do not match the code. Regenerate and commit."; exit 1)
 
       - name: No non-public data markers
         run: |
