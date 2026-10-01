@@ -246,9 +246,49 @@ def fig_shapes() -> None:
     plt.close(fig)
 
 
+def fig_levers() -> None:
+    """Netting period vs export price, isolated (levers.py, FINDINGS claim 3)."""
+    from tarifflab.levers import lever_table
+
+    site, rate = load_case("residential", "rate_res_flat.json")
+    t = lever_table(site, rate)
+    x = np.arange(len(t))
+    w = 0.27
+
+    fig, ax = plt.subplots(figsize=(10, 5.4))
+    ax.bar(x - w, t["netting_lever"], w, color="#2E6F8E",
+           label="Lengthen netting, hour \u2192 year (export price held at $0.045)")
+    ax.bar(x, t["price_lever_nv"], w, color="#D99441",
+           label="Raise export price to Nevada level, 75% of retail")
+    ax.bar(x + w, t["price_lever_ca"], w, color="#B4432E",
+           label="Raise export price to California level, $0.08/kWh")
+
+    flip = t.index[~t["netting_dominates_nv"]]
+    for i in flip:
+        ax.annotate("ranking flips here:\nthe Nevada price beats netting",
+                    xy=(i, t.loc[i, "price_lever_nv"]),
+                    xytext=(i - 1.35, t.loc[i, "price_lever_nv"] * 0.80),
+                    fontsize=9.5, color="#333", ha="right",
+                    arrowprops=dict(arrowstyle="->", lw=1.1, color="#555"))
+
+    ax.set_xticks(x)
+    ax.set_xticklabels([f"{o:.0%}" for o in t["offset"]])
+    ax.set_xlabel("PV sized as % of annual consumption", fontsize=11)
+    ax.set_ylabel("Annual bill saving from that one change", fontsize=11)
+    ax.yaxis.set_major_formatter(DOLLARS)
+    ax.set_ylim(0, t[["netting_lever", "price_lever_nv"]].to_numpy().max() * 1.12)
+    ax.set_title("The netting window beats any export price a regulator has set,\n"
+                 "until the array outgrows the household", fontsize=13, fontweight="bold")
+    ax.legend(frameon=False, fontsize=9, loc="upper left")
+    _clean(ax)
+    fig.tight_layout()
+    fig.savefig(FIGDIR / "06_levers.png", dpi=150, bbox_inches="tight")
+    plt.close(fig)
+
+
 def main() -> None:
     FIGDIR.mkdir(parents=True, exist_ok=True)
-    for fn in (fig_regimes, fig_breakeven, fig_decomposition, fig_storage, fig_shapes):
+    for fn in (fig_regimes, fig_breakeven, fig_decomposition, fig_storage, fig_shapes, fig_levers):
         fn()
         print(f"ok {fn.__name__}")
 

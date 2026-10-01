@@ -38,6 +38,8 @@ descent from adversarial corners reached 1.43x, well below the random-sample
 minimum, and never below 1. It minimises by driving load *down*, not up.
 *Rests on:* claim 1's box. *Reproduce:* `hunt.py`.
 
+![Directed adversarial search reaches 1.43x, below the random-sample minimum, and never below 1](figures/04_hunt.png)
+
 **Claim 3. The binding constraint is voltage, not thermal, in ~91% of cases.**
 *Rests on:* claims 1-2. *Reproduce:* `trend_stats()` in `sweep.py`.
 *Prior art:* Reno et al. establish the direction; the fraction is this repo's.
@@ -49,6 +51,10 @@ construction, so its raw -0.34 correlation is mostly arithmetic.
 *Rests on:* claim 3. *Reproduce:* `controlled.py`, `partial_correlation()`.
 *Falsified by:* a controlled sweep where source strength matters more.
 
+![Peak load looks predictive only because it is in the ratio's denominator](figures/02_confound.png)
+
+![One factor at a time: line length moves the ratio, source strength barely does](figures/03_controlled.png)
+
 **Claim 5. Neither volt-var nor a mid-line regulator produces a
 counterexample.** Volt-var raises hosting capacity on voltage-limited feeders
 (median 1.485x) and slightly lowers it on thermally-limited ones (max 0.997x).
@@ -57,6 +63,14 @@ median, and the minimum ratio stays at 3.34x bidirectional and 1.92x locked.
 *Rests on:* claims 1-4. *Reproduce:* `run_voltvar.py`, `run_regulator.py`.
 *Vulnerable:* the 22% median hosting-capacity loss from a unidirectional
 regulator is uncorroborated in the literature. Attack this one first.
+
+![Volt-var helps every voltage-limited feeder and slightly hurts every thermally limited one](figures/05_voltvar_conditional.png)
+
+![Volt-var uplift is exactly zero at unity inverter sizing and saturates past S/P 1.09](figures/06_voltvar_oversizing.png)
+
+![With a mid-line regulator in either mode the screen stays conservative](figures/07_regulator_survives.png)
+
+![Regulators add back longer feeders; a unidirectional one costs a median 22% of hosting capacity](figures/08_regulator_sample_bias.png)
 
 ---
 

@@ -35,6 +35,8 @@ Break-even is $0.165/kWh against a $0.175 blended retail rate, 94% of retail,
 versus a ~$0.045 avoided cost. *Rests on:* claim 1. *Reproduce:* `cli
 breakeven`. *Caveat:* almost certainly tariff-dependent; not a national number.
 
+![Break-even export price needed to match annual net metering, near retail at full offset](figures/02_breakeven_export_rate.png)
+
 **Claim 3. The netting period is a larger lever than the export price, for
 any export price a regulator has actually set, until the array outgrows
 consumption.** *Rescoped in place: this was previously an unmeasured assertion,
@@ -66,6 +68,8 @@ is where the ranking can flip.
 lengthened netting window for an array at or below full offset. *Prior art:*
 SEIA and state PUC records treat both as levers; none found ranks them.
 
+![Netting window versus export price, isolated; netting wins until the array outgrows consumption](figures/06_levers.png)
+
 **Claim 4. Solar erases a commercial energy charge and barely touches the
 demand charge.** At 100% offset, energy falls 95.6% and billed demand 6.4%,
 because all 12 monthly billed peaks occur in hours when the array delivers
@@ -73,10 +77,16 @@ under 2% of nameplate. *Rests on:* independent of claims 1-3.
 *Status:* **this replicates** Darghouth et al., *Energy Policy* 146:111766
 (2020), who report a 7% median. Offered as confirmation, not discovery.
 
+![Solar removes the energy charge and barely touches the demand charge](figures/03_energy_vs_demand_cut.png)
+
+![On the peak-import day the billed peak lands when the array produces almost nothing](figures/05_peak_day_shapes.png)
+
 **Claim 5. A small battery does what a large array cannot.** A 10 kW battery
 cuts seven times more demand charge than the entire 96 kW array. *Rests on:*
 claim 4. *Prior art:* the Darghouth companion study reports 42% median for
 solar-plus-storage versus 7% for PV alone; consistent in direction.
+
+![A small battery cuts the demand charge that the array cannot reach](figures/04_storage_demand_cut.png)
 
 ---
 

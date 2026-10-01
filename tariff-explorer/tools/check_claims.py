@@ -103,6 +103,7 @@ def compute() -> dict:
 
 # quoted text -> (key, tolerance, scale)
 CLAIMS: list[tuple[str, str, float | None, float]] = [
+    ("in **9 of 10** against", "lever_nv_wins", 0.5, 1.0),
     ("$192", "trueup_retail_bill", 1.0, 1.0),
     ("$964", "net_billing_bill", 1.0, 1.0),
     ("$772", "regime_spread", 1.0, 1.0),
@@ -182,10 +183,15 @@ def main() -> int:
         return 0
 
     text = README.read_text()
+    # Long-form method narrative moved out of the README into docs/. Its
+    # numbers are still checked, and it is still scanned for overclaims;
+    # required caveats must remain in the README itself.
+    _methods = ROOT / "docs" / "METHODS.md"
+    claims_text = text + "\n" + (_methods.read_text() if _methods.exists() else "")
     failures = []
 
     for quoted, key, tol, scale in CLAIMS:
-        if quoted not in text:
+        if quoted not in claims_text:
             failures.append(f"README no longer contains {quoted!r} ({key})")
             continue
         nums = re.findall(r"-?[\d,]+\.?\d*", quoted)
@@ -195,7 +201,7 @@ def main() -> int:
             failures.append(f"{key}: README says {claimed}, code says {actual:.4f}")
 
     body = [
-        ln for ln in text.splitlines()
+        ln for ln in claims_text.splitlines()
         if not ln.lstrip().startswith(">") and not ln.lstrip().startswith("#")
     ]
 
@@ -234,7 +240,9 @@ def main() -> int:
     # claimed contribution in this repo, and the reduction must survive future
     # edits: deleting the attribution would silently restore an overclaim.
     for required in ("replicates", "Darghouth", "LITERATURE.md",):
-        if required.lower() not in text.lower():
+        # Normalised like every other phrase check here: a required phrase
+        # that wraps across a line break is still present.
+        if required.lower() not in " ".join(text.split()).lower():
             failures.append(f"README must keep the prior-art framing: {required!r}")
 
     # Novelty language outside the retraction/scoped blockquotes. The literature

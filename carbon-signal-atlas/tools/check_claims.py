@@ -173,10 +173,15 @@ def main() -> int:
         return 0
 
     text = README.read_text()
+    # Long-form method narrative moved out of the README into docs/. Its
+    # numbers are still checked, and it is still scanned for overclaims;
+    # required caveats must remain in the README itself.
+    _methods = ROOT / "docs" / "METHODS.md"
+    claims_text = text + "\n" + (_methods.read_text() if _methods.exists() else "")
     failures = []
 
     for quoted, key, tol, scale in CLAIMS:
-        if quoted not in text:
+        if quoted not in claims_text:
             failures.append(f"README no longer contains {quoted!r} (claim {key})")
             continue
         actual = vals[key]
@@ -206,7 +211,7 @@ def main() -> int:
     UNIVERSAL = ("all 13 grids", "all thirteen grids", "every grid",
                  "no exceptions", "in all of them", "universally")
     body = [
-        ln for ln in text.splitlines()
+        ln for ln in claims_text.splitlines()
         if not ln.lstrip().startswith(">") and not ln.lstrip().startswith("#")
     ]
     for ln in body:
@@ -241,7 +246,9 @@ def main() -> int:
     # claimed contribution in this repo, and the reduction must survive future
     # edits: deleting the attribution would silently restore an overclaim.
     for required in ("published prior art", "Jiang", "LITERATURE.md", "grid regions",):
-        if required.lower() not in text.lower():
+        # Normalised like every other phrase check here: a required phrase
+        # that wraps across a line break is still present.
+        if required.lower() not in " ".join(text.split()).lower():
             failures.append(f"README must keep the prior-art framing: {required!r}")
 
     # Novelty language outside the retraction/scoped blockquotes. The literature

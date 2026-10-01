@@ -44,6 +44,32 @@ for repo in "${REPOS[@]}"; do
 done
 
 echo
+echo "==> links and figures"
+"$PY" "$ROOT/tools/check_links.py" || FAILED+=("links")
+"$PY" "$ROOT/tools/update_manifest.py" --check || FAILED+=("manifest")
+
+# figure freshness: regenerate every figure and require byte equality with the
+# committed PNGs. Holds only under constraints.txt, which this venv uses. Adds
+# a few minutes; SKIP_FIGURES=1 skips it for a quick local loop.
+if [ "${SKIP_FIGURES:-0}" != "1" ] && [ -d "$ROOT/.git" ]; then
+  echo
+  echo "==> figure freshness (regenerating all figures)"
+  ( cd "$ROOT/hc-sweep" && "$PY" tools/make_figures.py >/dev/null 2>&1 \
+      && "$PY" tools/make_voltvar_figures.py >/dev/null 2>&1 \
+      && "$PY" tools/make_regulator_figures.py >/dev/null 2>&1 ) || FAILED+=("figures:hc-sweep")
+  ( cd "$ROOT/carbon-signal-atlas" && PYTHONPATH=src "$PY" tools/make_figures.py >/dev/null 2>&1 ) \
+      || FAILED+=("figures:carbon-signal-atlas")
+  ( cd "$ROOT/tariff-explorer" && PYTHONPATH=src "$PY" tools/make_figures.py >/dev/null 2>&1 ) \
+      || FAILED+=("figures:tariff-explorer")
+  if git -C "$ROOT" diff --quiet -- '*/figures/*.png'; then
+    echo "all committed figures are exactly what the code produces"
+  else
+    git -C "$ROOT" diff --stat -- '*/figures/*.png'
+    FAILED+=("figures:stale")
+  fi
+fi
+
+echo
 if [ ${#FAILED[@]} -eq 0 ]; then
   echo "ALL GREEN: ${#REPOS[@]} repos, tests and claim guards pass"
   status=0

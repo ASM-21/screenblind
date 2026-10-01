@@ -33,9 +33,10 @@ claim was wrong."
 
 ## The sharpest result from each
 
-**hc-sweep.** The screen was conservative in all 360 simulated feeders, median
-8x and never below 1.4x, surviving mid-line regulators, volt-var control, and a
-directed adversarial search. Two pandapower parameters (`s_sc_max_mva`, and a
+**hc-sweep.** Across 300 randomly sampled feeders the screen was conservative in
+every one, by a median of 8x and never less than 2.3x; a directed search for the
+worst case reached 1.4x. It stayed conservative under mid-line
+voltage regulators and IEEE 1547 volt-var control. Two pandapower parameters (`s_sc_max_mva`, and a
 transformer's `tap_changer_type`) turn out to be silently ignored by the power
 flow, so a model can appear to vary source strength or tap position while
 varying nothing at all.
@@ -58,15 +59,14 @@ git clone https://github.com/ASM-21/grid-lab-audits && cd grid-lab-audits
 ./verify_all.sh          # fresh venv, installs all three, runs every test and claim guard
 ```
 
-That one command is the whole verification story: 147 tests and 48 checked
-prose claims, about four minutes, most of it power-flow solves. The same
-sequence runs in CI on every push.
-
-Roughly four minutes, most of it power-flow solves in `hc-sweep`. To work on one
+That one command is the whole verification story: every test suite, every
+claim guard, the figure-freshness and link checks, and the generated counts in
+[MANIFEST.md](MANIFEST.md). It takes about four minutes, most of it power-flow
+solves in `hc-sweep`, and the same sequence runs in CI on every push. To work on one
 repo alone, each is independently installable:
 
 ```bash
-cd hc-sweep && pip install -e . && python -m pytest -q
+cd hc-sweep && pip install -c ../constraints.txt -e . && python -m pytest -q
 ```
 
 ## Reading the results
@@ -132,7 +132,7 @@ Andrew Morrissey, ORCID
 ## Repository layout
 
 ```
-hc-sweep/               the 15% interconnection screen, audited against 360 feeders
+hc-sweep/               the 15% interconnection screen, audited against a feeder population
 carbon-signal-atlas/    average vs marginal carbon signals, 13 grid regions
 tariff-explorer/        net-metering export compensation, 8760-hour bill engine
 verify_all.sh           one command: clean venv, all tests, all claim guards

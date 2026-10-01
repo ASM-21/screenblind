@@ -43,12 +43,18 @@ where it picks the right hours but the gain cannot pay for losses (NYISO, NL).
 Only ES and SE clear both bars. *Rests on:* claim 2. *Reproduce:*
 `breakeven.py`.
 
+![Two failure modes: wrong hours (inversion) versus right hours that cannot pay for round-trip losses](figures/04_failure_modes.png)
+
 **Claim 4. What predicts the damage is signal shape, not grid cleanliness.**
 Zero-carbon share correlates with the penalty at -0.40; the hourly correlation
 between the average and marginal profiles correlates at **-0.91**. A grid can
 therefore be screened from two 24-hour profiles with no dispatch model.
 *Rests on:* claims 2-3. *Reproduce:* `report.py`, `signal_table()`.
 *Status:* **this is the part not found in the literature.** Attack it first.
+
+![Penalty against clean share (weak) and against hourly signal correlation (strong)](figures/05_predictors.png)
+
+![Average versus marginal hourly profiles in six grids; they disagree in PJM and ISNE and agree in NYISO and ES](figures/02_hourly_profiles.png)
 
 **Claim 5. Optimizing on the correct signal is not sufficient either.** In DE
 and PL a perfectly-informed scheduler still raises emissions, because their
@@ -61,6 +67,8 @@ Omitting it takes DE from R2 0.007 to 0.975 and its marginal factor from 27 to
 617 kg/MWh. *Prior art:* WattTime (2022), Beltrami et al. (2020), Panico et al.
 (2026) all establish this bias; the numbers here are a worked demonstration,
 not a new methodological claim. *Reproduce:* `marginal.py`, `fit_table()`.
+
+![Dropping the renewable-ramp control collapses the fit most where renewables dominate](figures/03_renewable_control.png)
 
 ---
 

@@ -46,6 +46,14 @@ jobs:
           python -m pytest -q
           python tools/check_claims.py
 
+      - name: MANIFEST counts match the code
+        # Test and claim counts are generated, never typed; they drifted four
+        # times while they were hand-written.
+        run: python tools/update_manifest.py --check
+
+      - name: Every link resolves and every figure is shown
+        run: python tools/check_links.py
+
       - name: Committed figures are exactly what the code produces
         # Every figure is regenerated from the committed results and compared
         # byte-for-byte with the committed PNG. This exists because a release
@@ -58,6 +66,8 @@ jobs:
                        && python tools/make_regulator_figures.py)
           (cd carbon-signal-atlas && PYTHONPATH=src python tools/make_figures.py)
           (cd tariff-explorer && PYTHONPATH=src python tools/make_figures.py)
+          # tariff-explorer gained 06_levers.png; regenerating it here keeps
+          # the freshness check honest for the newest figure too.
           git diff --exit-code --stat -- '*/figures/*.png' \
             || (echo "Figures in the repo do not match the code. Regenerate and commit."; exit 1)
 
