@@ -269,3 +269,46 @@ def test_guard_rejects_removal_of_prior_art_framing(tmp_path):
     )
     assert proc.returncode != 0
     assert "novelty overclaim" in proc.stdout
+
+
+def test_guard_rejects_a_drifted_number_in_findings(tmp_path):
+    """FINDINGS.md is guarded, not just README.md.
+
+    It restates many of the same figures, and before this check existed a code
+    change could leave the argument document stale while the README stayed
+    correct. Corrupt one figure in FINDINGS and the build must fail.
+    """
+    import os
+    import re
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    work = tmp_path / "repo"
+    work.mkdir()
+    (work / "README.md").write_text((root / "README.md").read_text())
+    findings = (root / "FINDINGS.md").read_text()
+    # Bump the first decimal number that the guard checks by a large margin.
+    target = '8.03x'
+    assert target in findings, "fixture drifted: pick a different target"
+    (work / "FINDINGS.md").write_text(findings.replace(target, '9.99x', 1))
+
+    script = tmp_path / "check_claims.py"
+    src = (root / "tools" / "check_claims.py").read_text()
+    src = src.replace(
+        "ROOT = Path(__file__).resolve().parents[1]", f'ROOT = Path(r"{work}")'
+    ).replace('README = ROOT / "README.md"', f'README = Path(r"{work}") / "README.md"')
+    script.write_text(src)
+    # The guard imports the package from the real source tree.
+    env = {**os.environ, "PYTHONPATH": str(root / "src")}
+    for d in ("results", "data", "fixtures"):
+        if (root / d).exists():
+            (work / d).symlink_to(root / d)
+    for csv in root.glob("*.csv"):
+        (work / csv.name).symlink_to(csv)
+
+    proc = subprocess.run([sys.executable, str(script)],
+                          capture_output=True, text=True, env=env, cwd=str(work))
+    assert proc.returncode != 0, proc.stdout
+    assert "FINDINGS" in proc.stdout

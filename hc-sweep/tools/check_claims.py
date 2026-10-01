@@ -126,6 +126,56 @@ CLAIMS: list[tuple[str, str, float | None, float]] = [
 ]
 
 
+FINDINGS_CLAIMS = [
+    ("8.03x", "ratio_median", 0.01, 1.0),
+    ("2.30x", "ratio_min", 0.01, 1.0),
+    ("41.24x", "ratio_max", 0.01, 1.0),
+    ("1.43x", "hunt_min_ratio", 0.01, 1.0),
+    ("~91%", "frac_voltage_bound", 1.0, 100.0),
+    ("-0.54", "corr_line_z_partial", 0.02, 1.0),
+    ("-0.07", "corr_source_z_partial", 0.02, 1.0),
+    ("-0.34", "corr_peak_load_raw", 0.02, 1.0),
+    ("1.485x", "vv_volt_median", 0.01, 1.0),
+    ("0.997x", "vv_therm_max", 0.01, 1.0),
+    ("3.34x", "reg_bi_min", 0.01, 1.0),
+    ("1.92x", "reg_lk_min", 0.01, 1.0),
+    ("20% of otherwise-infeasible", "reg_rescued_pct", 1.0, 1.0),
+    ("22% median", "reg_locked_cost_pct", 1.0, 1.0),
+]
+
+
+def check_document(path, claims, vals, label):
+    """Check quoted figures in a second prose document against the same values.
+
+    README was guarded from the start, but FINDINGS.md restates many of the same
+    numbers and nothing checked it, so a code change could leave the argument
+    document stale while the README stayed correct. Same rules, same tolerances.
+    """
+    import re as _re
+    out = []
+    if not path.exists():
+        return [f"{label}: {path.name} is missing"]
+    text = path.read_text()
+    flat = " ".join(text.split())
+    for quoted, key, tol, scale in claims:
+        if key not in vals:
+            out.append(f"{label}: {key} not computed")
+            continue
+        if quoted not in flat:
+            out.append(f"{label} no longer contains {quoted!r} ({key})")
+            continue
+        actual = vals[key]
+        if tol is None:
+            if str(actual) not in quoted:
+                out.append(f"{label} {key}: says {quoted!r}, code says {actual!r}")
+            continue
+        claimed = float(_re.findall(r"-?[\d,]+\.?\d*", quoted)[0].replace(",", ""))
+        if abs(claimed - float(actual) * scale) > tol:
+            out.append(f"{label} {key}: says {claimed}, code says "
+                       f"{float(actual) * scale:.4f}")
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--emit", action="store_true")
@@ -212,13 +262,15 @@ def main() -> int:
         if phrase.lower() in flat_body.lower():
             failures.append(f"novelty overclaim: {phrase!r}")
 
+    failures += check_document(ROOT / "FINDINGS.md", FINDINGS_CLAIMS, vals, "FINDINGS")
+
     if failures:
         print(f"{len(failures)} claim(s) drifted:\n")
         for f in failures:
             print(f"  - {f}")
         return 1
 
-    print(f"all {len(CLAIMS)} quoted claims match the code")
+    print(f"all {len(CLAIMS)} README and {len(FINDINGS_CLAIMS)} FINDINGS claims match the code")
     return 0
 
 

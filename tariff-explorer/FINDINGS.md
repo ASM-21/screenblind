@@ -35,11 +35,36 @@ Break-even is $0.165/kWh against a $0.175 blended retail rate, 94% of retail,
 versus a ~$0.045 avoided cost. *Rests on:* claim 1. *Reproduce:* `cli
 breakeven`. *Caveat:* almost certainly tariff-dependent; not a national number.
 
-**Claim 3. The netting period is a larger lever than the export price.**
-*Rests on:* claims 1-2. **This is the least-corroborated claim here.** The
-literature treats both as levers but rarely ranks them; SEIA and state PUC
-records assert the ordering qualitatively. Treat as a hypothesis this engine
-supports, not an established result.
+**Claim 3. The netting period is a larger lever than the export price, for
+any export price a regulator has actually set, until the array outgrows
+consumption.** *Rescoped in place: this was previously an unmeasured assertion,
+flagged as the least-corroborated claim in the repo. It is now computed, and it
+fails in one tested case.*
+
+The two levers are isolated so both start from the same bill (hourly netting,
+export at the $0.045 avoided-cost floor) and only one moves. The export price
+ceilings are taken from the regulatory record, not invented: California's Net
+Billing Tariff (about $0.08/kWh, CPUC D.22-12-056) and Nevada's NMR-2025 (75% of
+retail).
+
+- Against the **California** level, lengthening netting saves **2.2x to 3.7x**
+  more than raising the export price, in all 10 cases (5 array sizes, flat and
+  TOU rates).
+- Against the **Nevada** level, netting wins in **9 of 10**. It **loses** for
+  an array sized at 125% of consumption on the flat rate (ratio 0.976).
+
+*Why, in closed form.* While the annual credit bank clears, annual netting
+values every exported kWh at retail, so the ratio of the two levers reduces to
+(retail - floor) / (price - floor), with no simulation needed. On the flat rate
+that is exactly 3.714 against California and 1.507 against Nevada. Once the
+array outgrows consumption, the year-end surplus is paid only the floor, the
+netting lever saturates, and the price lever keeps growing with exports. That
+is where the ranking can flip.
+
+*Rests on:* claims 1-2. *Reproduce:* `tarifflab.levers.lever_table()`.
+*Falsified by:* any filed tariff where a realistic export price beats a
+lengthened netting window for an array at or below full offset. *Prior art:*
+SEIA and state PUC records treat both as levers; none found ranks them.
 
 **Claim 4. Solar erases a commercial energy charge and barely touches the
 demand charge.** At 100% offset, energy falls 95.6% and billed demand 6.4%,

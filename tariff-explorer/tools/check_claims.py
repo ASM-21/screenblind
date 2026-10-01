@@ -62,7 +62,22 @@ def compute() -> dict:
         for _, g in frame.groupby(frame.index.month)
     ]
 
-    return {
+
+    # Netting-period versus export-price decomposition (levers.py).
+    from tarifflab.levers import decompose as _decompose, lever_table as _lever_table
+    _, res_tou = load_case("residential", "rate_res_tou.json")
+    flat_t = _lever_table(res_site, res_flat)
+    tou_t = _lever_table(res_site, res_tou)
+    both = pd.concat([flat_t, tou_t])
+    out_levers = {
+        "lever_ca_min": both["netting_over_ca"].min(),
+        "lever_ca_max": both["netting_over_ca"].max(),
+        "lever_ca_closed_form": _decompose(res_site, res_flat, 0.5).as_dict()["netting_over_ca"],
+        "lever_nv_closed_form": _decompose(res_site, res_flat, 0.5).as_dict()["netting_over_nv"],
+        "lever_nv_flip": _decompose(res_site, res_flat, 1.25).as_dict()["netting_over_nv"],
+        "lever_nv_wins": int(both["netting_dominates_nv"].sum()),
+    }
+    return {**out_levers,
         "net_billing_bill": at100.loc["net_billing", "total"],
         "trueup_retail_bill": at100.loc["annual_trueup_retail", "total"],
         "trueup_ptc_bill": at100.loc["annual_trueup_ptc", "total"],
@@ -104,6 +119,55 @@ CLAIMS: list[tuple[str, str, float | None, float]] = [
     ("44.3%", "storage_10kw_cut", 0.1, 1.0),
     ("86.5%", "storage_50kw_cut", 0.1, 1.0),
 ]
+
+
+FINDINGS_CLAIMS = [
+    ("$192", "trueup_retail_bill", 1.0, 1.0),
+    ("$964", "net_billing_bill", 1.0, 1.0),
+    ("$772/yr", "regime_spread", 1.0, 1.0),
+    ("$0.165/kWh", "breakeven_export", 0.001, 1.0),
+    ("94% of retail", "breakeven_pct_of_retail", 1.0, 1.0),
+    ("95.6%", "com_energy_cut", 0.1, 1.0),
+    ("6.4%", "com_demand_cut", 0.1, 1.0),
+    ("**2.2x", "lever_ca_min", 0.05, 1.0),
+    ("3.7x**", "lever_ca_max", 0.05, 1.0),
+    ("exactly 3.714", "lever_ca_closed_form", 0.001, 1.0),
+    ("1.507", "lever_nv_closed_form", 0.001, 1.0),
+    ("(ratio 0.976)", "lever_nv_flip", 0.001, 1.0),
+    ("**9 of 10**", "lever_nv_wins", None, 1.0),
+]
+
+
+def check_document(path, claims, vals, label):
+    """Check quoted figures in a second prose document against the same values.
+
+    README was guarded from the start, but FINDINGS.md restates many of the same
+    numbers and nothing checked it, so a code change could leave the argument
+    document stale while the README stayed correct. Same rules, same tolerances.
+    """
+    import re as _re
+    out = []
+    if not path.exists():
+        return [f"{label}: {path.name} is missing"]
+    text = path.read_text()
+    flat = " ".join(text.split())
+    for quoted, key, tol, scale in claims:
+        if key not in vals:
+            out.append(f"{label}: {key} not computed")
+            continue
+        if quoted not in flat:
+            out.append(f"{label} no longer contains {quoted!r} ({key})")
+            continue
+        actual = vals[key]
+        if tol is None:
+            if str(actual) not in quoted:
+                out.append(f"{label} {key}: says {quoted!r}, code says {actual!r}")
+            continue
+        claimed = float(_re.findall(r"-?[\d,]+\.?\d*", quoted)[0].replace(",", ""))
+        if abs(claimed - float(actual) * scale) > tol:
+            out.append(f"{label} {key}: says {claimed}, code says "
+                       f"{float(actual) * scale:.4f}")
+    return out
 
 
 def main() -> int:
@@ -183,13 +247,15 @@ def main() -> int:
         if phrase.lower() in flat_body.lower():
             failures.append(f"novelty overclaim: {phrase!r}")
 
+    failures += check_document(ROOT / "FINDINGS.md", FINDINGS_CLAIMS, vals, "FINDINGS")
+
     if failures:
         print(f"{len(failures)} claim(s) drifted:\n")
         for f in failures:
             print(f"  - {f}")
         return 1
 
-    print(f"all {len(CLAIMS)} quoted claims match the code")
+    print(f"all {len(CLAIMS)} README and {len(FINDINGS_CLAIMS)} FINDINGS claims match the code")
     return 0
 
 

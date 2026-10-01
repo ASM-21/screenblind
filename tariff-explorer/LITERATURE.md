@@ -63,10 +63,12 @@ far the fixture sits from a filed rate.
 - A **controlled bill-engine demonstration** where only the compensation rule
   varies, holding customer, array and tariff fixed. The literature establishes
   the effect; this isolates it cleanly.
-- The **netting-period-versus-export-price ranking**. The literature treats both
-  as levers but rarely ranks them. If netting period dominates export price
-  across a tariff set, that ordering is a modest contribution. **This is the
-  least-corroborated claim in the repo and is hedged accordingly.**
+- The **netting-period-versus-export-price ranking**, now measured rather than
+  asserted (`levers.py`). The literature treats both as levers but none found
+  ranks them. Netting dominates the California export level in every case and
+  the Nevada level in 9 of 10, with a closed-form explanation and one stated
+  failure. This was the least-corroborated claim before the measurement; it is
+  now the best-characterized one.
 - The demand-charge result is a **replication of Darghouth et al.**, offered as
   independent confirmation rather than as a finding.
 
@@ -82,7 +84,8 @@ far the fixture sits from a filed rate.
 ## What the search did not settle
 
 - No peer-reviewed source explicitly **ranks** netting period above export price.
-  Defensible, under-corroborated, and the claim most open to correction.
+  The ranking is now measured here, but only on synthetic tariffs; it is the
+  claim a real filed tariff would test most directly.
 - Whether ~94% of retail is a general break-even export price or an artifact of
   these synthetic tariffs. It is almost certainly tariff-dependent.
 - The "under 2% of nameplate at all 12 billed peaks" statistic is consistent

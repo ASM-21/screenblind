@@ -117,6 +117,50 @@ def _fmt(v):
     return f"{v}" if isinstance(v, (int, str)) else f"{v:.4f}"
 
 
+FINDINGS_CLAIMS = [
+    ("11 of 13", "n_worse", None, 1.0),
+    ("(9 of 13)", "n_inverted", None, 1.0),
+    ("-0.40", "corr_vs_clean_share", 0.01, 1.0),
+    ("-0.91", "corr_vs_signal_shape", 0.01, 1.0),
+    ("0.007 to 0.975", "de_r2_nc", 0.001, 1.0),
+    ("0.975", "de_r2", 0.001, 1.0),
+    ("13.6% round-trip", "loss_floor", 0.05, 100.0),
+    ("2.3% of mean", "pl_block_spread", 0.05, 100.0),
+]
+
+
+def check_document(path, claims, vals, label):
+    """Check quoted figures in a second prose document against the same values.
+
+    README was guarded from the start, but FINDINGS.md restates many of the same
+    numbers and nothing checked it, so a code change could leave the argument
+    document stale while the README stayed correct. Same rules, same tolerances.
+    """
+    import re as _re
+    out = []
+    if not path.exists():
+        return [f"{label}: {path.name} is missing"]
+    text = path.read_text()
+    flat = " ".join(text.split())
+    for quoted, key, tol, scale in claims:
+        if key not in vals:
+            out.append(f"{label}: {key} not computed")
+            continue
+        if quoted not in flat:
+            out.append(f"{label} no longer contains {quoted!r} ({key})")
+            continue
+        actual = vals[key]
+        if tol is None:
+            if str(actual) not in quoted:
+                out.append(f"{label} {key}: says {quoted!r}, code says {actual!r}")
+            continue
+        claimed = float(_re.findall(r"-?[\d,]+\.?\d*", quoted)[0].replace(",", ""))
+        if abs(claimed - float(actual) * scale) > tol:
+            out.append(f"{label} {key}: says {claimed}, code says "
+                       f"{float(actual) * scale:.4f}")
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--emit", action="store_true", help="print values and exit")
@@ -210,13 +254,15 @@ def main() -> int:
         if phrase.lower() in flat_body.lower():
             failures.append(f"novelty overclaim: {phrase!r}")
 
+    failures += check_document(ROOT / "FINDINGS.md", FINDINGS_CLAIMS, vals, "FINDINGS")
+
     if failures:
         print(f"{len(failures)} claim(s) drifted:\n")
         for f in failures:
             print(f"  - {f}")
         return 1
 
-    print(f"all {len(CLAIMS)} quoted claims match the code")
+    print(f"all {len(CLAIMS)} README and {len(FINDINGS_CLAIMS)} FINDINGS claims match the code")
     return 0
 
 

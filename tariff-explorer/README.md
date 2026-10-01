@@ -42,6 +42,7 @@ src/tarifflab/
   profiles.py    8760 load + PV synthesis (real solar geometry, calibrated yield)
   rates.py       RateSchedule schema + OpenEI URDB JSON parser
   tiers.py       tiered energy blocks and demand ratchets
+  levers.py      netting period vs export price, isolated
   billing.py     annual bill engine, four export compensation regimes
   storage.py     behind-the-meter battery dispatch
   scenarios.py   sweeps: regimes, break-even export price, decomposition
