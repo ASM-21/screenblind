@@ -223,3 +223,24 @@ python tools/check_claims.py --emit   # dump current values
   feeders in a way a real inverter would also exhibit.
 - Volt-var uplift under var-priority (curtailing real power for vars), which
   should raise uplift on voltage-limited feeders and lower delivered energy.
+
+
+## Capacitor banks
+
+One shunt bank per feeder, sized at 30-100% of peak reactive load (drawn per
+feeder from its own seed) and placed two-thirds of the way down the trunk, the
+loss-minimising position for uniformly distributed load. In pandapower a shunt
+with negative `q_mvar` is a capacitor; that sign was verified against the
+solver before anything was built on it.
+
+Two modes. **Fixed** is always in service and also stands in for a
+time-clocked bank, which is in service throughout the solar window. **Voltage**
+switches out when its local voltage exceeds 1.04 pu, a one-step controller
+with no time delay or hysteresis.
+
+The validity gate is the part that matters. A configuration is scored only if
+the bank does not overvolt the feeder at minimum daytime load with no solar
+connected; otherwise it is a misapplied capacitor and is counted separately.
+Each scored feeder also records its remaining light-load headroom, so the
+counterexample count can be reported across planning margins rather than at a
+single threshold chosen after the fact.

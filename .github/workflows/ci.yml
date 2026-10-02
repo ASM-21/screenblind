@@ -63,7 +63,8 @@ jobs:
         run: |
           (cd hc-sweep && python tools/make_figures.py \
                        && python tools/make_voltvar_figures.py \
-                       && python tools/make_regulator_figures.py)
+                       && python tools/make_regulator_figures.py \
+                       && python tools/make_capbank_figures.py)
           (cd carbon-signal-atlas && PYTHONPATH=src python tools/make_figures.py)
           (cd tariff-explorer && PYTHONPATH=src python tools/make_figures.py)
           # tariff-explorer gained 06_levers.png; regenerating it here keeps

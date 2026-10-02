@@ -98,11 +98,39 @@ def compute() -> dict:
             vv_uplift_peak=o.uplift.max(),
             vv_min_oversizing=1.0 / np.sqrt(1.0 - 0.44**2),
         )
+    # Capacitor banks (FINDINGS claim 6), read from the results file.
+    cap_path = ROOT / "capbank_sweep.csv"
+    if cap_path.exists():
+        cb = pd.read_csv(cap_path)
+        mis = cb.misapplied_fixed.astype(bool)
+        sc = cb[~mis]
+        ce = sc[sc.ratio_fixed < 1.0]
+        volt_effect = (cb.ratio_voltage / cb.ratio_base - 1.0).abs().max()
+        out.update(
+            cap_n=len(cb),
+            cap_misapplied=int(mis.sum()),
+            cap_scored=len(sc),
+            cap_ce=len(ce),
+            cap_ce_headroom_max_pct=100.0 * float(ce.headroom_fixed_pu.max()),
+            cap_fixed_loss_pct=100.0 * (1.0 - float((sc.ratio_fixed / sc.ratio_base).median())),
+            cap_voltage_effect_pct=100.0 * float(volt_effect),
+            cap_voltage_ce=int((cb.ratio_voltage < 1.0).sum()),
+            cap_ce_ltc_min=float(ce.ltc_setpoint_pu.min()),
+            **{f"cap_margin_{m}": int((sc[sc.headroom_fixed_pu >= m / 10000.0].ratio_fixed < 1).sum())
+               for m in (25, 50, 100)},
+            **{f"cap_valid_{m}": int((sc.headroom_fixed_pu >= m / 10000.0).sum())
+               for m in (25, 50, 100)},
+        )
     return out
 
 
 # quoted text -> (key, tolerance, scale). None tolerance = integer/text match.
 CLAIMS: list[tuple[str, str, float | None, float]] = [
+    # capacitor banks (claim 6)
+    ("permissive on **6 of 82** feeders", "cap_ce", 0.5, 1.0),
+    ("on **6 of 82** feeders", "cap_scored", None, 1.0),
+    ("under 0.8% of voltage headroom", "cap_ce_headroom_max_pct", 0.05, 1.0),
+    ("| 6 of 82 feeders, none with at least 1%", "cap_ce", 0.5, 1.0),
     ("300 of 300 sampled", "n_total", None, 1.0),
     ("300 of 300.**", "n_total", None, 1.0),
     ("2.30x**.", "ratio_min", 0.01, 1.0),
@@ -139,6 +167,15 @@ CLAIMS: list[tuple[str, str, float | None, float]] = [
 
 
 FINDINGS_CLAIMS = [
+    # claim 6, capacitor banks
+    ("moves by **under 1%**", "cap_voltage_effect_pct", 1.0, 1.0),
+    ("costs a median 39% of hosting", "cap_fixed_loss_pct", 0.5, 1.0),
+    ("produced 6 counterexamples among 82", "cap_ce", 0.5, 1.0),
+    ("among 82 validly configured", "cap_scored", 0.5, 1.0),
+    ("**8 of 90** were excluded", "cap_misapplied", 0.5, 1.0),
+    ("had under 0.8% voltage headroom", "cap_ce_headroom_max_pct", 0.05, 1.0),
+    ("| none | 82 | 6 |", "cap_scored", 0.5, 1.0),
+    ("setpoints of 1.038 pu and above", "cap_ce_ltc_min", 0.0006, 1.0),
     ("8.03x", "ratio_median", 0.01, 1.0),
     ("2.30x", "ratio_min", 0.01, 1.0),
     ("41.24x", "ratio_max", 0.01, 1.0),
@@ -193,6 +230,32 @@ def check_document(path, claims, vals, label):
         if abs(claimed - float(actual) * scale) > tol:
             out.append(f"{label} {key}: says {claimed}, code says "
                        f"{float(actual) * scale:.4f}")
+    return out
+
+
+def check_margin_table(text: str, vals: dict) -> list[str]:
+    """Check every cell of the capacitor-bank margin table in FINDINGS.md.
+
+    Prose quoting reads the first number in a quote, which cannot check a
+    table row holding three numbers. The table is parsed instead, so each
+    margin's scored-feeder count and counterexample count are both checked.
+    """
+    if "cap_scored" not in vals:
+        return []
+    out = []
+    rows = re.findall(r"^\|\s*(none|[\d.]+%)\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|\s*$",
+                      text, flags=re.M)
+    expected = {"none": (vals["cap_scored"], vals["cap_ce"]),
+                "0.25%": (vals["cap_valid_25"], vals["cap_margin_25"]),
+                "0.5%": (vals["cap_valid_50"], vals["cap_margin_50"]),
+                "1%": (vals["cap_valid_100"], vals["cap_margin_100"])}
+    seen = {m: (int(a), int(b)) for m, a, b in rows if m in expected}
+    for margin, (scored, ce) in expected.items():
+        if margin not in seen:
+            out.append(f"FINDINGS margin table is missing the {margin!r} row")
+        elif seen[margin] != (int(scored), int(ce)):
+            out.append(f"FINDINGS margin table {margin}: says {seen[margin]}, "
+                       f"code says {(int(scored), int(ce))}")
     return out
 
 
@@ -253,7 +316,7 @@ def main() -> int:
     # A search that found nothing must say so, and say where it looked.
     if vals["n_below_one"] == 0:
         for required in ("no counterexample", "within the sampled ranges"):
-            if required not in text.lower():
+            if required not in " ".join(text.split()).lower():  # wrap-tolerant
                 failures.append(f"README must scope the null result: {required!r}")
 
 
@@ -293,6 +356,8 @@ def main() -> int:
             failures.append(f"novelty overclaim: {phrase!r}")
 
     failures += check_document(ROOT / "FINDINGS.md", FINDINGS_CLAIMS, vals, "FINDINGS")
+
+    failures += check_margin_table((ROOT / "FINDINGS.md").read_text(), vals)
 
     if failures:
         print(f"{len(failures)} claim(s) drifted:\n")

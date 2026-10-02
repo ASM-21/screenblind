@@ -267,7 +267,7 @@ def main() -> int:
 
     # The synthetic-fixture caveat must survive any future edit.
     for required in ("synthetic in their numbers", "not any specific utility"):
-        if required not in text.lower():
+        if required not in " ".join(text.split()).lower():  # wrap-tolerant
             failures.append(f"README must keep the fixture caveat: {required!r}")
 
 

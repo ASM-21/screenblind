@@ -102,3 +102,32 @@ adversarial search that failed to break it.
   supports. It holds across this feeder population; it is not a proof.
 
 Corrections welcome on any of the three.
+
+
+## Capacitor banks (added after FINDINGS claim 6 was measured)
+
+Searched after the result existed. **The mechanism is established practice;
+the link to the 15% screen was not found.**
+
+- **EPRI, *Distribution Feeder Hosting Capacity: What Matters When Planning
+  for DER?* (product 3002004777).** Lists switched capacitor banks among the
+  feeder characteristics that shape hosting capacity, and warns that simple
+  rules of thumb can over- or under-estimate it.
+- **Qamar et al., "Hosting capacity in distribution grids: a review,"
+  *Energy Science & Engineering* (2023).** Notes that switching a capacitor bank
+  in while generation is operating can push voltages past limits, and that
+  overvoltage is the most common hosting-capacity limit.
+- **Utility engineering guidance** (for example EEPower's distribution
+  transformer and voltage regulation series) states the exact failure mode:
+  fixed capacitors that support evening voltage can cause overvoltage on
+  sunny, low-load afternoons, with conversion to switched banks as the
+  standard mitigation.
+
+**What the search changed.** That a fixed bank cuts hosting capacity was going
+to be presented as a result; it is now a re-demonstration. Claim 6 leads with
+the screen consequence instead.
+
+**What it did not settle.** No source found connects fixed banks to the
+15%-of-peak screen becoming *permissive*, or identifies light-load voltage
+headroom as the condition every counterexample shares. One targeted search is
+not an exhaustive review, so this is stated as not found, not as new.

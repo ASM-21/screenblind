@@ -20,12 +20,17 @@ capacitor banks, not single-point DER, not unbalanced laterals.
 ## What would falsify the argument
 
 A feeder inside the stated box whose physical hosting capacity is **below** the
-15% allowance. That would make claim 1 false and claims 2-5 uninteresting. The
-adversarial search in `hunt.py` exists specifically to find one and did not.
+15% allowance. The adversarial search in `hunt.py` exists specifically to find
+one and did not. **One was then found under a device the original box did not
+include** (claim 6): a fixed or time-clocked capacitor bank. Claim 1 is
+rescoped in place accordingly rather than withdrawn, because every
+counterexample shares one measurable condition.
 
 ---
 
-**Claim 1. The screen is conservative across the whole sampled population.**
+**Claim 1. The screen is conservative across the whole sampled population,
+without a fixed capacitor bank in service.** *Rescoped in place: this claim
+previously had no device qualifier; claim 6 found the exception.*
 Median hosting-capacity-to-allowance ratio 8.03x, minimum 2.30x, maximum
 41.24x, across 300 feeders under two substation models. No feeder fell below 1.
 *Rests on:* the parameter box above. *Reproduce:* `python tools/run_sweep.py
@@ -71,6 +76,51 @@ regulator is uncorroborated in the literature. Attack this one first.
 ![With a mid-line regulator in either mode the screen stays conservative](figures/07_regulator_survives.png)
 
 ![Regulators add back longer feeders; a unidirectional one costs a median 22% of hosting capacity](figures/08_regulator_sample_bias.png)
+
+
+**Claim 6. A fixed or time-clocked capacitor bank can make the screen
+permissive, but only where it leaves almost no light-load voltage headroom.**
+Capacitors raise voltage, and a bank sized for peak load can still be in
+service at midday, when load is light and solar is pushing voltage up. Each of
+90 feeders was evaluated three ways on the same spec: no bank, a fixed bank
+(which also stands in for a time-clocked one, in service through the solar
+window), and a voltage-controlled bank, sized at 30-100% of peak reactive load
+and placed by the two-thirds rule.
+
+- **Voltage control removes the effect.** Hosting capacity moves by **under
+  1%**, and no voltage-controlled bank produced a counterexample.
+- **A fixed bank costs a median 39% of hosting capacity.**
+- **It produced 6 counterexamples among 82 validly configured feeders.** A
+  further **8 of 90** were excluded, not scored: their bank overvolts the
+  feeder at light load with no solar connected, which is a misapplied
+  capacitor, and a hosting capacity of zero there would say nothing about
+  solar.
+- **Every counterexample had under 0.8% voltage headroom at light load before
+  any solar connected.** Requiring a planning margin removes them:
+
+| Light-load headroom required | Feeders scored | Counterexamples |
+|---|---|---|
+| none | 82 | 6 |
+| 0.25% | 77 | 3 |
+| 0.5% | 67 | 1 |
+| 1% | 54 | 0 |
+
+The screen compares nameplate with peak load and never looks at voltage
+headroom. A fixed bank consumes that headroom silently, so the screen's
+conservatism rests on a margin it cannot see. Counterexamples sit at
+substation setpoints of 1.038 pu and above, near the top of the ANSI band.
+
+![A fixed bank makes the screen permissive only where it leaves under 1% light-load headroom](figures/09_capbank.png)
+
+*Rests on:* claims 1-4; a stylized single bank with a one-step voltage
+controller. *Reproduce:* `python tools/run_capbank.py`. *Prior art:* that fixed
+banks cause overvoltage on sunny, low-load afternoons, and that the remedy is
+switched control, is established practice (see LITERATURE.md). The link to the
+15% screen, and the headroom condition, were not found in one targeted search.
+*Falsified by:* a feeder with at least 1% light-load headroom where a fixed
+bank still makes the screen permissive. *Not modeled:* time delays and
+hysteresis in real capacitor controllers, multiple banks, and unbalanced
+switching.
 
 ---
 

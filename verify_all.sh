@@ -56,7 +56,8 @@ if [ "${SKIP_FIGURES:-0}" != "1" ] && [ -d "$ROOT/.git" ]; then
   echo "==> figure freshness (regenerating all figures)"
   ( cd "$ROOT/hc-sweep" && "$PY" tools/make_figures.py >/dev/null 2>&1 \
       && "$PY" tools/make_voltvar_figures.py >/dev/null 2>&1 \
-      && "$PY" tools/make_regulator_figures.py >/dev/null 2>&1 ) || FAILED+=("figures:hc-sweep")
+      && "$PY" tools/make_regulator_figures.py >/dev/null 2>&1 \
+      && "$PY" tools/make_capbank_figures.py >/dev/null 2>&1 ) || FAILED+=("figures:hc-sweep")
   ( cd "$ROOT/carbon-signal-atlas" && PYTHONPATH=src "$PY" tools/make_figures.py >/dev/null 2>&1 ) \
       || FAILED+=("figures:carbon-signal-atlas")
   ( cd "$ROOT/tariff-explorer" && PYTHONPATH=src "$PY" tools/make_figures.py >/dev/null 2>&1 ) \

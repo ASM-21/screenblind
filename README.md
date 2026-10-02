@@ -15,7 +15,7 @@ claim was wrong."
 
 | Repo | Question | Verdict |
 |---|---|---|
-| [`hc-sweep`](hc-sweep/) | Does the FERC Fast Track 15% screen block DER a feeder could host? | Claim **held**, magnitudes were off by ~4x |
+| [`hc-sweep`](hc-sweep/) | Does the FERC Fast Track 15% screen block DER a feeder could host? | Claim **held**, except under fixed capacitor banks; magnitudes off by ~4x |
 | [`carbon-signal-atlas`](carbon-signal-atlas/) | Does shifting load on a published carbon signal cut emissions? | Claim **falsified** as a universal, 11 of 13 grids |
 | [`tariff-explorer`](tariff-explorer/) | How much of solar's bill value is the panels vs the tariff? | Mostly the **tariff**, $772/yr on identical hardware |
 
@@ -36,7 +36,8 @@ claim was wrong."
 **hc-sweep.** Across 300 randomly sampled feeders the screen was conservative in
 every one, by a median of 8x and never less than 2.3x; a directed search for the
 worst case reached 1.4x. It stayed conservative under mid-line
-voltage regulators and IEEE 1547 volt-var control. Two pandapower parameters (`s_sc_max_mva`, and a
+voltage regulators and IEEE 1547 volt-var control, but not under a fixed
+capacitor bank on feeders left with under 1% light-load voltage headroom. Two pandapower parameters (`s_sc_max_mva`, and a
 transformer's `tap_changer_type`) turn out to be silently ignored by the power
 flow, so a model can appear to vary source strength or tap position while
 varying nothing at all.
