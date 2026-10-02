@@ -286,9 +286,54 @@ def fig_levers() -> None:
     plt.close(fig)
 
 
+def fig_tier_descent() -> None:
+    """Tier premium against a revenue-neutral flat rate, by regime."""
+    from tarifflab.rates import load_rate
+    from tarifflab.scenarios import load_case
+    from tarifflab.tierdescent import premium_table
+
+    site, _ = load_case("residential", "rate_res_flat.json")
+    tiered = load_rate(ROOT / "fixtures" / "rate_res_tiered.json", price_to_compare=0.095)
+    t = premium_table(site, tiered)
+
+    fig, axes = plt.subplots(1, 2, figsize=(12.5, 5.2))
+    for regime, grp in t.groupby("regime", sort=False):
+        g = grp.sort_values("offset")
+        style = dict(marker="o", lw=2.2, color=REGIME_COLOR[regime],
+                     label=REGIME_LABEL[regime])
+        axes[0].plot(g.offset * 100, g.premium, **style)
+        axes[1].plot(g.offset * 100, g.value_per_pv_kwh_tiered, **style)
+    # Reference prices rather than a regime-specific flat curve: comparing
+    # every regime against one flat curve made net billing look as if it fell
+    # below the flat tariff, when its own flat comparison is lower still.
+    from tarifflab.tierdescent import rates_summary
+    r = rates_summary(site, tiered)
+    for y, txt in ((r["top_block_rate"], "top-block rate"),
+                   (r["flat_equivalent_rate"], "revenue-neutral flat rate")):
+        axes[1].axhline(y, color="#777", ls="--", lw=1.3)
+        axes[1].text(126, y + 0.002, txt, fontsize=8.5, color="#555", ha="right")
+
+    axes[0].axhline(0, color="#999", lw=0.9)
+    axes[0].set_ylabel("Extra annual savings vs revenue-neutral flat rate", fontsize=10.5)
+    axes[0].yaxis.set_major_formatter(DOLLARS)
+    axes[0].set_title("Netting erases the tier premium at full offset;\nnet billing keeps it",
+                      fontsize=11.5, fontweight="bold")
+    axes[1].set_ylabel("Bill savings per kWh of solar", fontsize=10.5)
+    axes[1].yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"${v:.2f}"))
+    axes[1].set_title("The first kWh of solar earns the top-block rate",
+                      fontsize=11.5, fontweight="bold")
+    for ax in axes:
+        ax.set_xlabel("PV sized as % of annual consumption", fontsize=10.5)
+        _clean(ax)
+    axes[1].legend(frameon=False, fontsize=8.5)
+    fig.tight_layout()
+    fig.savefig(FIGDIR / "07_tier_descent.png", dpi=150, bbox_inches="tight")
+    plt.close(fig)
+
+
 def main() -> None:
     FIGDIR.mkdir(parents=True, exist_ok=True)
-    for fn in (fig_regimes, fig_breakeven, fig_decomposition, fig_storage, fig_shapes, fig_levers):
+    for fn in (fig_regimes, fig_breakeven, fig_decomposition, fig_storage, fig_shapes, fig_levers, fig_tier_descent):
         fn()
         print(f"ok {fn.__name__}")
 

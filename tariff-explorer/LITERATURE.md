@@ -92,3 +92,35 @@ far the fixture sits from a filed rate.
   with Darghouth et al. but not independently reported at that granularity.
 
 Corrections welcome.
+
+
+## Tier descent (added after FINDINGS claim 6 was measured)
+
+Searched after the result existed, as for everything else here. **The
+mechanism is established, so claim 6 is framed as a replication with one
+interaction not found in the search.**
+
+- **Darghouth, Barbose & Wiser, "The impact of rate design and net metering on
+  the bill savings from distributed PV for residential customers in
+  California," *Energy Policy* 39(9):5243-5253 (2011).** Across roughly 200
+  customers, per-kWh bill savings varied by more than a factor of four, largely
+  because of inclining-block rates. They also compared net metering with
+  alternatives crediting hourly or monthly excess at a market price, finding
+  net metering only modestly more valuable than those alternatives.
+- **Borenstein, "Private Net Benefits of Residential Solar PV: The Role of
+  Electricity Tariffs, Tax Incentives, and Rebates," *JAERE* 4(S1):S85-S122
+  (2017), DOI 10.1086/691978.** Steeply tiered tariffs greatly raised solar's
+  private value for heavy consumers and help explain why California adoption
+  was dominated by the highest-usage households.
+- **Borenstein & Bushnell, NBER w24756.** About 58% of US residential customers
+  face a marginal price that varies with consumption, so the mechanism is not a
+  California curiosity.
+
+**What the search changed.** The first-kWh result (solar earns the top-block
+rate) was going to be presented as a finding; it is now a replication.
+**What it did not settle.** Neither source isolates the tier premium against a
+revenue-neutral flat rate, and neither reports the premium persisting under
+interval net billing while vanishing under netting. Darghouth et al. compare
+regimes *under* tiered rates, which is adjacent but a different quantity. Two
+targeted searches is not an exhaustive review, so this is stated as not found,
+not as new.

@@ -77,7 +77,27 @@ def compute() -> dict:
         "lever_nv_flip": _decompose(res_site, res_flat, 1.25).as_dict()["netting_over_nv"],
         "lever_nv_wins": int(both["netting_dominates_nv"].sum()),
     }
-    return {**out_levers,
+    # Tier descent (FINDINGS claim 6).
+    from tarifflab.billing import Regime as _R
+    from tarifflab.rates import load_rate as _load_rate
+    from tarifflab.tierdescent import months_in_top_block, premium_table, rates_summary
+    _tiered = _load_rate(ROOT / "fixtures" / "rate_res_tiered.json", price_to_compare=0.095)
+    _td = premium_table(res_site, _tiered)
+    _ann = _td[_td.regime == "annual_trueup_ptc"].set_index("offset")
+    _nb = _td[_td.regime == "net_billing"].set_index("offset")
+    out_tiers = {
+        "td_first_kwh_value": float(_ann.loc[0.1, "value_per_pv_kwh_tiered"]),
+        "td_flat_rate": float(rates_summary(res_site, _tiered)["flat_equivalent_rate"]),
+        "td_first_premium_pct": float(_ann.loc[0.1, "premium_pct"]),
+        "td_netting_peak": float(_ann["premium"].max()),
+        "td_netting_full_pct": float(_ann.loc[1.0, "premium_pct"]),
+        "td_netbilling_full": float(_nb.loc[1.0, "premium"]),
+        "td_netbilling_full_pct": float(_nb.loc[1.0, "premium_pct"]),
+        "td_threshold": float(_tiered.energy_tiers[0][0].max_kwh),
+        "td_winter_months": months_in_top_block(res_site, _tiered, 1.0, _R.NET_BILLING),
+    }
+
+    return {**out_levers, **out_tiers,
         "net_billing_bill": at100.loc["net_billing", "total"],
         "trueup_retail_bill": at100.loc["annual_trueup_retail", "total"],
         "trueup_ptc_bill": at100.loc["annual_trueup_ptc", "total"],
@@ -103,6 +123,8 @@ def compute() -> dict:
 
 # quoted text -> (key, tolerance, scale)
 CLAIMS: list[tuple[str, str, float | None, float]] = [
+    ("$0.244/kWh, the top-block rate", "td_first_kwh_value", 0.001, 1.0),
+    ("$0.166/kWh flat", "td_flat_rate", 0.001, 1.0),
     ("in **9 of 10** against", "lever_nv_wins", 0.5, 1.0),
     ("$192 and", "trueup_retail_bill", 1.0, 1.0),
     ("$192 to", "trueup_retail_bill", 1.0, 1.0),
@@ -132,6 +154,16 @@ CLAIMS: list[tuple[str, str, float | None, float]] = [
 
 
 FINDINGS_CLAIMS = [
+    # claim 6, tier descent
+    ("**$0.244 per kWh**", "td_first_kwh_value", 0.001, 1.0),
+    ("$0.166 under the flat equivalent", "td_flat_rate", 0.001, 1.0),
+    ("a premium of **47%**", "td_first_premium_pct", 0.6, 1.0),
+    ("about **$130/yr**", "td_netting_peak", 1.0, 1.0),
+    ("falls to **+1.4%**", "td_netting_full_pct", 0.06, 1.0),
+    ("near **$165/yr**", "td_netbilling_full", 1.0, 1.0),
+    ("still **+17.6%**", "td_netbilling_full_pct", 0.06, 1.0),
+    ("the 600 kWh block threshold", "td_threshold", 0.5, 1.0),
+    ("**3 winter months**", "td_winter_months", 0.5, 1.0),
     ("$192", "trueup_retail_bill", 1.0, 1.0),
     ("$964", "net_billing_bill", 1.0, 1.0),
     ("$772/yr", "regime_spread", 1.0, 1.0),

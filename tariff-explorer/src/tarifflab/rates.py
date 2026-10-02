@@ -247,4 +247,12 @@ def load_rate(path: str | Path, price_to_compare: float | None = None) -> RateSc
     record = json.loads(Path(path).read_text())
     if "items" in record:  # a raw API envelope
         record = record["items"][0]
-    return parse_urdb(record, price_to_compare=price_to_compare)
+    schedule = parse_urdb(record, price_to_compare=price_to_compare)
+    # Wire tiered energy and demand ratchets when the tariff declares them.
+    # A no-op for tariffs that declare neither, so existing fixtures are
+    # priced exactly as before. Imported here to avoid a circular import.
+    from .tiers import parse_tiers_and_ratchet
+
+    if len(schedule.energy_tiers) == 1:
+        schedule = parse_tiers_and_ratchet(record, schedule)
+    return schedule

@@ -88,6 +88,44 @@ solar-plus-storage versus 7% for PV alone; consistent in direction.
 
 ![A small battery cuts the demand charge that the array cannot reach](figures/04_storage_demand_cut.png)
 
+
+**Claim 6. Under an inclining-block tariff the compensation regime decides
+whether solar's tier premium survives at scale.** Against a flat rate set to
+collect the same energy revenue from the same customer without solar, so the
+two tariffs differ only in shape:
+
+- **The first kWh of solar is worth the top-block rate under every regime:**
+  **$0.244 per kWh** at a 10% array, against $0.166 under the flat equivalent,
+  a premium of **47%**. Solar removes billed energy from the top of the block
+  stack first.
+- **Under annual netting the premium peaks and then vanishes.** It reaches
+  about **$130/yr** at 40% offset and falls to **+1.4%** at full offset,
+  because once billed energy drops below the 600 kWh block threshold, further
+  solar offsets only cheaper baseline-block kWh.
+- **Under interval net billing it never vanishes.** It plateaus near
+  **$165/yr**, still **+17.6%** at full offset. Only imports fill the blocks
+  there; **3 winter months** keep importing above the threshold however large
+  the array, while extra generation exports at the same avoided-cost price
+  under both tariffs.
+
+*Rests on:* claim 1's regime definitions; a synthetic two-block tariff
+(fixtures/rate_res_tiered.json), not a filed one. *Reproduce:*
+`tarifflab.tierdescent.premium_table()`. *Prior art:* the mechanism is
+established. Darghouth, Barbose & Wiser, *Energy Policy* 39(9):5243 (2011),
+attribute most of a more-than-fourfold spread in per-kWh bill savings to
+inclining blocks, and Borenstein, *JAERE* 4(S1):S85 (2017), finds tiered rates
+greatly raise solar's private value for heavy consumers. Isolating the tier
+premium against a revenue-neutral flat rate, and its persistence under net
+billing but not netting, was not found in two targeted searches.
+*Falsified by:* a filed inclining-block tariff where the premium under net
+billing collapses toward zero at full offset, which would mean the winter
+import months that sustain it here are an artifact of the synthetic load.
+*Scope:* single-period tariffs only. Tiers combined with time-of-use need
+monthly thresholds shared across periods; the engine keeps those at first-tier
+pricing and flags them unsupported rather than approximating.
+
+![Tier premium against a revenue-neutral flat rate, by compensation regime](figures/07_tier_descent.png)
+
 ---
 
 ## Provenance

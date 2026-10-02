@@ -19,6 +19,7 @@ metering through the export price alone would take **94% of retail**, against a
 | The export regime dominates solar value; California cut export rates ~75% (CPUC D.22-12-056) | A controlled isolation where only the rule changes, holding customer, array and tariff fixed |
 | PV barely reduces commercial demand charges: Darghouth et al., *Energy Policy* 146:111766 (2020), 7% median | This **replicates** it (6% here) and shows why: all 12 billed peaks land when the array makes under 2% of nameplate |
 | Netting period and export price are both levers (SEIA; state PUC records) | **A ranking, with a closed form.** Lengthening the netting period beats raising the export price in every case tested against California's export level and in **9 of 10** against Nevada's. It loses only once the array outgrows consumption |
+| Inclining-block rates raise solar's value for heavy users (Darghouth et al. 2011; Borenstein 2017) | This **replicates** the mechanism (the first solar kWh is worth $0.244/kWh, the top-block rate, vs $0.166/kWh flat) and isolates when it lasts: against a revenue-neutral flat rate, net billing keeps the tier premium at full offset while netting erases it |
 
 The full record is in [LITERATURE.md](LITERATURE.md). The tariffs are
 synthetic in their numbers but real in their format, so the mechanisms
@@ -101,6 +102,7 @@ src/tarifflab/
   profiles.py    8760 load + PV synthesis (real solar geometry, calibrated yield)
   rates.py       RateSchedule schema + OpenEI URDB JSON parser
   tiers.py       tiered energy blocks and demand ratchets
+  tierdescent.py tier premium against a revenue-neutral flat rate
   levers.py      netting period vs export price, isolated
   billing.py     annual bill engine, four export compensation regimes
   storage.py     behind-the-meter battery dispatch

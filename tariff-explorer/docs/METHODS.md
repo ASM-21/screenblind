@@ -155,3 +155,20 @@ not a derived value.
   compare, to replace the fixtures.
 - Multi-tier energy blocks and demand ratchets in the parser.
 - EIA-861 DER adoption model from the A5 brief (still unbuilt).
+
+
+## Tier descent
+
+Inclining-block tiers are priced on **billed** energy for the month, after
+netting and bank draws, not on gross consumption, because that is what fills
+the block stack on a real bill. Pricing is opt-in: a schedule gets it only when
+its URDB record declares more than one tier and the tariff has a single period.
+Tiers combined with time-of-use need monthly thresholds shared across periods,
+so that case keeps first-tier pricing and stays flagged as unsupported rather
+than being approximated.
+
+The comparison in `tierdescent.py` builds a flat rate that collects exactly the
+same energy revenue from the same customer without solar. Both tariffs then
+charge that customer identically before solar, so any difference in what solar
+saves is attributable to the shape of the tiers alone. Results are FINDINGS
+claim 6.

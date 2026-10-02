@@ -178,11 +178,25 @@ def annual_bill(
         rate, keys, imp
     )
 
+    # Tiered energy blocks. Priced only when the schedule opts in (tiers were
+    # parsed and wired by tiers.parse_tiers_and_ratchet) and the tariff has a
+    # single period. Tiers combined with time-of-use need monthly thresholds
+    # shared across periods; that case keeps first-tier pricing and stays
+    # flagged as unsupported rather than being approximated.
+    tiered = (
+        getattr(rate, "tiers_priced", False)
+        and n_periods == 1
+        and len(rate.energy_tiers[0]) > 1
+    )
+    if tiered:
+        from .tiers import tiered_energy_charge
+
     bank = np.zeros(n_periods)  # kWh, per TOU period
     for m in range(12):
         in_month = keys.month == m
         month_energy = 0.0
         month_export_credit = 0.0
+        month_billed_kwh = 0.0  # what fills the tier stack this month
 
         for p in range(n_periods):
             sel = in_month & (periods == p)
@@ -194,6 +208,7 @@ def annual_bill(
 
             if regime is Regime.NET_BILLING:
                 month_energy += imp_p * p_rate
+                month_billed_kwh += imp_p
                 month_export_credit += exp_p * export_rate
                 continue
 
@@ -203,12 +218,19 @@ def annual_bill(
                 drawn = min(bank[p], net_p)
                 bank[p] -= drawn
                 month_energy += (net_p - drawn) * p_rate
+                month_billed_kwh += net_p - drawn
             else:
                 surplus = -net_p
                 if regime is Regime.MONTHLY_EXPIRE:
                     pass  # credits die at the end of the billing month
                 else:
                     bank[p] += surplus
+
+        if tiered:
+            # What fills the tiers is BILLED energy, after netting and bank
+            # draws, not gross consumption. That is how solar pulls a
+            # customer down out of the expensive top block.
+            month_energy = tiered_energy_charge(month_billed_kwh, rate.energy_tiers[0])
 
         charges = rate.fixed_monthly + month_energy + _month_demand(
             rate, keys, imp, m

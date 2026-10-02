@@ -13,8 +13,8 @@ is inspectable rather than squashed away.
 |---|---|---|---|---|
 | hc-sweep | `hcsweep` | 59 | 30 | 15 |
 | carbon-signal-atlas | `gridsignal` | 53 | 24 | 18 |
-| tariff-explorer | `tarifflab` | 58 | 25 | 13 |
-| **total** | | **170** | **79** | **46** |
+| tariff-explorer | `tarifflab` | 66 | 27 | 22 |
+| **total** | | **178** | **81** | **55** |
 <!-- counts:end -->
 
 ## Verification

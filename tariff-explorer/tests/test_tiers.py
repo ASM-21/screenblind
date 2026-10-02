@@ -321,3 +321,108 @@ def test_guard_rejects_a_quote_that_appears_twice(tmp_path):
                           env={**os.environ, "PYTHONPATH": str(root / "src")})
     assert proc.returncode != 0
     assert "would hide behind another" in proc.stdout
+
+
+# ---- tier descent: tiers wired into the bill engine (FINDINGS claim 6) ----
+
+
+@pytest.fixture(scope="module")
+def tier_case():
+    from pathlib import Path
+
+    from tarifflab.rates import load_rate
+    from tarifflab.scenarios import load_case
+    from tarifflab.tierdescent import premium_table
+
+    site, _ = load_case("residential", "rate_res_flat.json")
+    root = Path(__file__).resolve().parents[1]
+    tiered = load_rate(root / "fixtures" / "rate_res_tiered.json", price_to_compare=0.095)
+    table = premium_table(site, tiered)
+    return site, tiered, table
+
+
+def test_tiered_bill_prices_each_months_total_through_the_blocks(tier_case):
+    from tarifflab.billing import annual_bill
+
+    site, tiered, _ = tier_case
+    bill = annual_bill(site.index, site.load_kwh, None, tiered)
+    months = site.index.month.to_numpy()
+    expected = sum(
+        tiered_energy_charge(float(site.load_kwh[months == m].sum()), tiered.energy_tiers[0])
+        for m in range(1, 13)
+    )
+    assert bill.energy == pytest.approx(expected, rel=1e-12)
+
+
+def test_tier_wiring_leaves_every_existing_tariff_untouched():
+    """Opt-in by declaration: tariffs without tiers price exactly as before."""
+    from pathlib import Path
+
+    from tarifflab.rates import load_rate
+
+    root = Path(__file__).resolve().parents[1] / "fixtures"
+    for name in ("rate_res_flat.json", "rate_res_tou.json", "rate_gs_demand.json"):
+        assert load_rate(root / name).tiers_priced is False, name
+
+
+def test_tiers_combined_with_time_of_use_stay_flagged_not_approximated(tmp_path):
+    import json
+
+    from tarifflab.rates import load_rate
+
+    record = {
+        "label": "tou-tiered",
+        "energyratestructure": [
+            [{"rate": 0.10, "max": 500}, {"rate": 0.20}],
+            [{"rate": 0.25}],
+        ],
+        "energyweekdayschedule": [[1 if 14 <= h < 20 else 0 for h in range(24)]] * 12,
+        "energyweekendschedule": [[0] * 24] * 12,
+    }
+    path = tmp_path / "r.json"
+    path.write_text(json.dumps(record))
+    sched = load_rate(path)
+    assert sched.tiers_priced is False
+    assert any("tier" in u for u in sched.unsupported)
+
+
+def test_flat_equivalent_is_revenue_neutral_without_solar(tier_case):
+    from tarifflab.billing import annual_bill
+    from tarifflab.tierdescent import flat_equivalent
+
+    site, tiered, _ = tier_case
+    flat = flat_equivalent(site, tiered)
+    t = annual_bill(site.index, site.load_kwh, None, tiered)
+    f = annual_bill(site.index, site.load_kwh, None, flat)
+    assert f.energy == pytest.approx(t.energy, rel=1e-12)
+    assert f.total == pytest.approx(t.total, rel=1e-12)
+
+
+def test_first_kwh_of_solar_earns_the_top_block_rate(tier_case):
+    _, tiered, table = tier_case
+    top = tiered.energy_tiers[0][-1].total
+    small = table[table.offset == 0.1]
+    assert (abs(small.value_per_pv_kwh_tiered - top) < 0.005).all()
+
+
+def test_netting_erases_the_tier_premium_at_full_offset(tier_case):
+    _, _, table = tier_case
+    ann = table[table.regime == "annual_trueup_ptc"].set_index("offset")
+    assert ann.loc[1.0, "premium_pct"] < 2.0
+    assert ann["premium"].idxmax() < 0.75  # peaks at partial offset
+
+
+def test_net_billing_keeps_the_tier_premium_at_full_offset(tier_case):
+    _, _, table = tier_case
+    nb = table[table.regime == "net_billing"].set_index("offset")
+    assert nb.loc[1.0, "premium_pct"] > 15.0
+    assert nb.loc[1.25, "premium"] >= nb.loc[1.0, "premium"] - 1.0  # plateau, no decay
+
+
+def test_winter_imports_are_what_sustain_it(tier_case):
+    from tarifflab.billing import Regime
+    from tarifflab.tierdescent import months_in_top_block
+
+    site, tiered, _ = tier_case
+    assert months_in_top_block(site, tiered, 1.0, Regime.NET_BILLING) > 0
+    assert months_in_top_block(site, tiered, 1.0, Regime.MONTHLY_EXPIRE) == 0

@@ -45,6 +45,30 @@ def residential_flat() -> dict:
     }
 
 
+def residential_tiered() -> dict:
+    """Two-block inclining tariff on monthly kWh, single period.
+
+    Synthetic, in the shape of inclining-block residential tariffs: a
+    baseline block up to 600 kWh a month and a higher block above it. The
+    threshold sits inside the synthetic customer's monthly range (roughly 690
+    to 1,220 kWh), so every month bills some energy in the top block.
+    """
+    return {
+        "label": "fixture-res-tiered",
+        "utility": "Fixture Electric (synthetic)",
+        "name": "Residential Service - Inclining Block",
+        "sector": "Residential",
+        "fixedchargefirstmeter": 16.00,
+        "fixedchargeunits": "$/month",
+        "energyratestructure": [[
+            {"rate": 0.1220, "adj": 0.0130, "max": 600, "unit": "kWh"},
+            {"rate": 0.2320, "adj": 0.0130, "unit": "kWh"},
+        ]],
+        "energyweekdayschedule": flat_schedule(),
+        "energyweekendschedule": flat_schedule(),
+    }
+
+
 def residential_tou() -> dict:
     on_peak = range(14, 20)
     return {
@@ -91,6 +115,7 @@ def main() -> None:
     for name, builder in [
         ("rate_res_flat.json", residential_flat),
         ("rate_res_tou.json", residential_tou),
+        ("rate_res_tiered.json", residential_tiered),
         ("rate_gs_demand.json", small_commercial_demand),
     ]:
         (FIXTURES / name).write_text(json.dumps(builder(), indent=2) + "\n")
