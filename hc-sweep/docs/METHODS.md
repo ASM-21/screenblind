@@ -244,3 +244,25 @@ connected; otherwise it is a misapplied capacitor and is counted separately.
 Each scored feeder also records its remaining light-load headroom, so the
 counterexample count can be reported across planning margins rather than at a
 single threshold chosen after the fact.
+
+
+## Supplemental review's minimum-load screen
+
+No new power-flow runs are needed for the per-feeder results. Hosting capacity
+is the same physical quantity whichever screen it is compared against, so the
+ratio against the minimum-load allowance is the Fast Track ratio rescaled by
+0.15 / minimum-load fraction. `tools/run_supplemental.py` replays the
+capacitor-bank sweep's specs from their seed to recover each feeder's load
+taper, which the per-section reading needs.
+
+Per-section reading: one automatic sectionalizer at the trunk midpoint. With
+generation spread uniformly, the downstream section carries a share of it
+equal to its share of load buses, but a smaller share of the load when load is
+concentrated near the substation. Keeping that section under its own minimum
+load caps the feeder total at minimum load times (load share / generation
+share); the binding cap is the smaller of that and the whole-feeder cap.
+
+The directed search attacks the screen with no bank at all, by coordinate
+descent from the corner the structural argument predicts is most hostile, and
+writes its result to `supplemental_hunt.csv`. A test re-solves the stored best
+feeder and confirms the stored ratio.

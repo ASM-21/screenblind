@@ -122,6 +122,62 @@ bank still makes the screen permissive. *Not modeled:* time delays and
 hysteresis in real capacitor controllers, multiple banks, and unbalanced
 switching.
 
+
+**Claim 7. The screen behind Fast Track holds structurally without fixed
+capacitors, and is markedly more fragile than Fast Track with them.** A
+project that fails Fast Track can request supplemental review (FERC Order No.
+792), whose quantitative screen, SGIP section 2.4.4.1, allows generation up to
+**100% of daytime minimum load**. Here that is 1.3 to 3.7 times the Fast Track
+allowance, so this screen approves the larger projects.
+
+- **Without a fixed bank it held in all 300 sampled feeders**, floor
+  **1.231x**, median 3.480x. A directed search aimed at this screen, starting
+  from the corner the physics says is most hostile, reached **1.025x** and no
+  lower. The reason is structural: at 100% of minimum load generation equals
+  load, nothing exports net, and voltage rise needs generation spread along
+  the feeder while load sits near the substation. The search drove straight to
+  that corner, substation at the top of the ANSI band and load concentrated at
+  the head.
+- **With a fixed bank it became permissive on 23 of 82 feeders**, nearly four
+  times as many as Fast Track (claim 6), and failures reach feeders the
+  bank leaves with up to 1.57% light-load headroom.
+- **The rule's line-section wording reduces this but does not remove it.** The
+  screen applies to every line section bounded by automatic sectionalizing
+  devices. With one sectionalizer at the midpoint, the downstream section's
+  smaller load share tightens the allowance (median multiplier 0.774), and
+  failures fall to **16 of 82**:
+
+| Light-load headroom required | Feeders scored | Permissive, per section |
+|---|---|---|
+| none | 82 | 16 |
+| 0.5% | 67 | 5 |
+| 1% | 54 | 2 |
+| 1.5% | 39 | 0 |
+
+- **Voltage-controlled banks leave it conservative** in every feeder, under
+  either reading.
+
+This bears on a disagreement in the regulatory record. When FERC adopted the
+100% screen in Order No. 792, NRECA, EEI and APPA argued it was too permissive
+and proposed 33% or 67% instead; FERC chose 100%, with the voltage and power
+quality screen (section 2.4.4.2) as the backstop. On this evidence FERC's
+choice holds on feeders without fixed capacitors, and the utilities' concern is
+borne out on feeders with them, where only that feeder-specific voltage screen
+stands between the quantitative screen and an overvoltage.
+
+![The minimum-load screen holds without fixed banks and fails on many feeders with them](figures/10_supplemental.png)
+
+*Rests on:* claims 1-6; the same 82 validly configured feeders as claim 6.
+*Reproduce:* `python tools/run_supplemental.py --hunt`. *Prior art:* the
+screen's design and the debate over its level are in the Order No. 792 record
+(see LITERATURE.md); an evaluation of the screen under fixed capacitor banks
+was not found. *Falsified by:* a feeder without any fixed bank where the
+screen is permissive, or a per-section application with realistic
+sectionalizer placement that removes the fixed-bank failures. *Not modeled:*
+more than one sectionalizer, sectionalizers placed by protection practice
+rather than at the midpoint, and the voltage and power quality screen itself,
+which is an engineering judgement rather than a formula.
+
 ---
 
 ## Provenance

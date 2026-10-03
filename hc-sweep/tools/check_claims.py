@@ -121,11 +121,35 @@ def compute() -> dict:
             **{f"cap_valid_{m}": int((sc.headroom_fixed_pu >= m / 10000.0).sum())
                for m in (25, 50, 100)},
         )
+    # Supplemental review minimum-load screen (FINDINGS claim 7).
+    sup_path = ROOT / "supplemental_capbank.csv"
+    if sup_path.exists():
+        sp = pd.read_csv(sup_path)
+        so = sp[~sp.misapplied_fixed.astype(bool)]
+        pop = pd.concat([pd.read_csv(ROOT / "sweep_regulated.csv"),
+                         pd.read_csv(ROOT / "sweep_explicit.csv")])
+        pml = pop.hosting_mw / pop.reverse_power_mw
+        out.update(
+            sup_pop_n=len(pop), sup_pop_permissive=int((pml < 1).sum()),
+            sup_pop_min=float(pml.min()), sup_pop_median=float(pml.median()),
+            sup_scored=len(so),
+            sup_feeder_fixed=int((so.ml_fixed < 1).sum()),
+            sup_sec_fixed=int((so.ml_sec_fixed < 1).sum()),
+            sup_fail_headroom_max_pct=100.0 * float(so[so.ml_fixed < 1].headroom_fixed_pu.max()),
+            sup_section_factor_median=float(so.section_factor.median()),
+            sup_voltage_permissive=int((so.ml_voltage < 1).sum() + (so.ml_sec_voltage < 1).sum()),
+            sup_hunt_min=float(pd.read_csv(ROOT / "supplemental_hunt.csv").min_ratio.min()),
+            **{f"sup_valid_{m}": int((so.headroom_fixed_pu >= m / 10000.0).sum())
+               for m in (50, 100, 150)},
+            **{f"sup_sec_{m}": int((so[so.headroom_fixed_pu >= m / 10000.0].ml_sec_fixed < 1).sum())
+               for m in (50, 100, 150)},
+        )
     return out
 
 
 # quoted text -> (key, tolerance, scale). None tolerance = integer/text match.
 CLAIMS: list[tuple[str, str, float | None, float]] = [
+    ("fails on **16 of 82** feeders", "sup_sec_fixed", 0.5, 1.0),
     # capacitor banks (claim 6)
     ("permissive on **6 of 82** feeders", "cap_ce", 0.5, 1.0),
     ("on **6 of 82** feeders", "cap_scored", None, 1.0),
@@ -167,6 +191,15 @@ CLAIMS: list[tuple[str, str, float | None, float]] = [
 
 
 FINDINGS_CLAIMS = [
+    # claim 7, supplemental minimum-load screen
+    ("all 300 sampled feeders**, floor", "sup_pop_n", 0.5, 1.0),
+    ("**1.231x**, median", "sup_pop_min", 0.001, 1.0),
+    ("median 3.480x", "sup_pop_median", 0.001, 1.0),
+    ("reached **1.025x** and no", "sup_hunt_min", 0.001, 1.0),
+    ("permissive on 23 of 82 feeders**", "sup_feeder_fixed", 0.5, 1.0),
+    ("up to 1.57% light-load headroom", "sup_fail_headroom_max_pct", 0.01, 1.0),
+    ("(median multiplier 0.774)", "sup_section_factor_median", 0.001, 1.0),
+    ("failures fall to **16 of 82**", "sup_sec_fixed", 0.5, 1.0),
     # claim 6, capacitor banks
     ("moves by **under 1%**", "cap_voltage_effect_pct", 1.0, 1.0),
     ("costs a median 39% of hosting", "cap_fixed_loss_pct", 0.5, 1.0),
@@ -233,29 +266,59 @@ def check_document(path, claims, vals, label):
     return out
 
 
+def _table_rows(text: str, header: str) -> dict[str, tuple[int, int]]:
+    """Rows of the markdown table whose header line contains `header`.
+
+    Scoped to one table: FINDINGS.md holds several three-column tables whose
+    first column repeats ("none"), so reading every matching row in the file
+    would let one table silently overwrite another.
+    """
+    lines = text.splitlines()
+    try:
+        i = next(k for k, ln in enumerate(lines) if ln.startswith("|") and header in ln)
+    except StopIteration:
+        return {}
+    out = {}
+    for ln in lines[i + 2:]:
+        m = re.match(r"^\|\s*(none|[\d.]+%)\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|\s*$", ln)
+        if not m:
+            break
+        out[m.group(1)] = (int(m.group(2)), int(m.group(3)))
+    return out
+
+
+def _check_table(text, header, expected, label):
+    out, seen = [], _table_rows(text, header)
+    for margin, want in expected.items():
+        want = (int(want[0]), int(want[1]))
+        if margin not in seen:
+            out.append(f"{label}: missing the {margin!r} row")
+        elif seen[margin] != want:
+            out.append(f"{label} {margin}: says {seen[margin]}, code says {want}")
+    return out
+
+
 def check_margin_table(text: str, vals: dict) -> list[str]:
-    """Check every cell of the capacitor-bank margin table in FINDINGS.md.
+    """Check every cell of both headroom-margin tables in FINDINGS.md.
 
     Prose quoting reads the first number in a quote, which cannot check a
-    table row holding three numbers. The table is parsed instead, so each
-    margin's scored-feeder count and counterexample count are both checked.
+    table row holding three numbers, so the tables are parsed instead.
     """
-    if "cap_scored" not in vals:
-        return []
     out = []
-    rows = re.findall(r"^\|\s*(none|[\d.]+%)\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|\s*$",
-                      text, flags=re.M)
-    expected = {"none": (vals["cap_scored"], vals["cap_ce"]),
-                "0.25%": (vals["cap_valid_25"], vals["cap_margin_25"]),
-                "0.5%": (vals["cap_valid_50"], vals["cap_margin_50"]),
-                "1%": (vals["cap_valid_100"], vals["cap_margin_100"])}
-    seen = {m: (int(a), int(b)) for m, a, b in rows if m in expected}
-    for margin, (scored, ce) in expected.items():
-        if margin not in seen:
-            out.append(f"FINDINGS margin table is missing the {margin!r} row")
-        elif seen[margin] != (int(scored), int(ce)):
-            out.append(f"FINDINGS margin table {margin}: says {seen[margin]}, "
-                       f"code says {(int(scored), int(ce))}")
+    if "cap_scored" in vals:
+        out += _check_table(text, "| Counterexamples |", {
+            "none": (vals["cap_scored"], vals["cap_ce"]),
+            "0.25%": (vals["cap_valid_25"], vals["cap_margin_25"]),
+            "0.5%": (vals["cap_valid_50"], vals["cap_margin_50"]),
+            "1%": (vals["cap_valid_100"], vals["cap_margin_100"]),
+        }, "FINDINGS capacitor margin table")
+    if "sup_scored" in vals:
+        out += _check_table(text, "| Permissive, per section |", {
+            "none": (vals["sup_scored"], vals["sup_sec_fixed"]),
+            "0.5%": (vals["sup_valid_50"], vals["sup_sec_50"]),
+            "1%": (vals["sup_valid_100"], vals["sup_sec_100"]),
+            "1.5%": (vals["sup_valid_150"], vals["sup_sec_150"]),
+        }, "FINDINGS supplemental margin table")
     return out
 
 

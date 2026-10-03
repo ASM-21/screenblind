@@ -12,7 +12,9 @@ regulators or IEEE 1547 volt-var control never produced a feeder where the
 screen let through more than the feeder could take. A fixed or time-clocked
 capacitor bank did: it made the screen permissive on **6 of 82** feeders, every
 one left with under 0.8% of voltage headroom at light load before any solar
-connected. Voltage-controlled banks never did.
+connected. Voltage-controlled banks never did. The screen that larger
+projects face next, supplemental review's 100%-of-minimum-load test, is more
+fragile still to fixed banks (FINDINGS claim 7).
 
 ![300 sampled feeders, every one above the line where the 15% screen would stop being conservative](figures/01_population.png)
 
@@ -25,6 +27,7 @@ what is and is not new:
 | Voltage usually binds before thermal limits (Reno et al., Sandia) | The fraction, about 91% voltage |
 | Regulators without reverse-power detection reduce hosting capacity | A magnitude, median 22%, which no published source corroborates |
 | Fixed capacitors cause overvoltage on sunny, low-load afternoons; the remedy is switched control (EPRI; Qamar et al. 2023) | That this can make the 15% screen **permissive**, confined to feeders the bank leaves with under 1% light-load headroom |
+| FERC set the supplemental-review screen at 100% of minimum load over utility objections that it was too permissive (Order No. 792) | That screen holds structurally without fixed capacitors, but with them fails on **16 of 82** feeders even read per line section: the utilities' concern, borne out where fixed banks exist |
 
 The full record is in [LITERATURE.md](LITERATURE.md).
 
@@ -133,7 +136,8 @@ src/hcsweep/
   voltvar.py    IEEE 1547-2018 volt-var droop, fixed-point solve, uplift
   regulator.py  32-step mid-line voltage regulator, two reverse-flow modes
   capbank.py    shunt capacitor bank, fixed or voltage-controlled, with a validity gate
-tools/          run_sweep.py, run_voltvar.py, run_regulator.py, run_capbank.py (all resumable),
+  supplemental.py supplemental review's 100%-of-minimum-load screen, per feeder and per section
+tools/          run_sweep.py, run_voltvar.py, run_regulator.py, run_capbank.py, run_supplemental.py,
                 make_*_figures.py, check_claims.py
 docs/           METHODS.md: full method narrative
 tests/          test suite; counts in ../MANIFEST.md

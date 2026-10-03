@@ -37,7 +37,10 @@ claim was wrong."
 every one, by a median of 8x and never less than 2.3x; a directed search for the
 worst case reached 1.4x. It stayed conservative under mid-line
 voltage regulators and IEEE 1547 volt-var control, but not under a fixed
-capacitor bank on feeders left with under 1% light-load voltage headroom. Two pandapower parameters (`s_sc_max_mva`, and a
+capacitor bank on feeders left with under 1% light-load voltage headroom. The
+screen larger projects face next, supplemental review's 100%-of-minimum-load
+test, holds structurally without fixed banks but is markedly more fragile with
+them: the concern utilities raised when FERC adopted it in 2013. Two pandapower parameters (`s_sc_max_mva`, and a
 transformer's `tap_changer_type`) turn out to be silently ignored by the power
 flow, so a model can appear to vary source strength or tap position while
 varying nothing at all.

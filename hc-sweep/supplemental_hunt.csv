@@ -1,0 +1,3 @@
+start,min_ratio,ltc_setpoint_pu,taper,min_daytime_load_frac,length_km,peak_load_mw,r_ohm_per_km,max_i_ka,n_buses,sc_mva,x_ohm_per_km
+0,1.0830965909090908,1.05,1.5,0.55,2.0,1.5,0.34,0.35,15,50.0,0.45
+1,1.0253906249999998,1.05,1.5,0.2,12.0,1.5,0.34,0.4,15,200.0,0.38
