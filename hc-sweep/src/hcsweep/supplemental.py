@@ -40,6 +40,31 @@ def minimum_load_allowance(spec: FeederSpec) -> float:
     return spec.min_daytime_load_frac * spec.peak_load_mw
 
 
+def sectioned_factor(spec: FeederSpec, cuts: list[float]) -> float:
+    """Binding multiplier for automatic sectionalizers at fractions `cuts`.
+
+    Each line section must keep its own share of generation under its own
+    minimum load. With generation spread uniformly, section j carries a
+    fraction of generation equal to its share of load buses, so the feeder
+    total is capped at minimum_load * min_j(load share_j / bus share_j). With
+    load concentrated near the substation the tail section always binds, which
+    is why the position of the last device matters and the count does not.
+
+    A cut that leaves no load bus downstream (possible with 6-16 bus feeders
+    when a device sits very near the end) creates an empty section, which
+    constrains nothing; such configurations are degenerate, not generous.
+    """
+    load = spec.load_profile()
+    n = len(load)
+    edges = sorted({0, n, *(int(round(c * n)) for c in cuts)})
+    ratios = [
+        (load[a:b].sum() / load.sum()) / ((b - a) / n)
+        for a, b in zip(edges[:-1], edges[1:])
+        if b > a
+    ]
+    return float(min(1.0, min(ratios)))
+
+
 def section_factor(spec: FeederSpec, split: float = 0.5) -> float:
     """How much a midpoint sectionalizer tightens the screen, as a multiplier <= 1.
 
@@ -72,6 +97,7 @@ def fast_track_to_minimum_load(ratio_fast_track: float, spec_min_frac: float) ->
 
 __all__ = [
     "minimum_load_allowance",
+    "sectioned_factor",
     "section_factor",
     "minimum_load_allowance_sectioned",
     "fast_track_to_minimum_load",

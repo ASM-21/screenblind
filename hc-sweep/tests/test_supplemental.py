@@ -104,3 +104,58 @@ def test_the_two_margin_tables_are_checked_independently():
     assert broken != text
     fails = cc.check_margin_table(broken, vals)
     assert fails and all("supplemental" in f for f in fails)
+
+
+# ---- claim 7's own falsifier: sectionalizer arrangements ------------------
+
+
+def test_general_section_factor_reproduces_the_midpoint_case():
+    from hcsweep.supplemental import sectioned_factor
+
+    for taper in (0.0, 0.4, 0.9, 1.5):
+        s = FeederSpec(taper=taper)
+        assert sectioned_factor(s, [0.5]) == pytest.approx(section_factor(s), abs=1e-12)
+
+
+def test_the_tail_section_always_binds():
+    """Adding an upstream device cannot tighten the screen; only the last one can."""
+    from hcsweep.supplemental import sectioned_factor
+
+    for taper in (0.3, 0.9, 1.5):
+        s = FeederSpec(taper=taper)
+        assert sectioned_factor(s, [1 / 3, 2 / 3]) == pytest.approx(sectioned_factor(s, [2 / 3]))
+        assert sectioned_factor(s, [0.75]) < sectioned_factor(s, [0.5])
+
+
+def test_uniform_load_is_never_tightened_and_empty_sections_constrain_nothing():
+    from hcsweep.supplemental import sectioned_factor
+
+    assert sectioned_factor(FeederSpec(taper=0.0), [0.25, 0.5, 0.75]) == pytest.approx(1.0)
+    # A device so near the end that no load bus lies downstream is degenerate.
+    assert sectioned_factor(FeederSpec(taper=1.5, n_buses=8), [0.99]) == pytest.approx(1.0)
+
+
+def test_no_sectionalizer_arrangement_removes_the_failures():
+    t = pd.read_csv(ROOT / "supplemental_sectionalizers.csv")
+    for sample, floor in (("original", 10), ("holdout", 8)):
+        sub = t[t["sample"] == sample]
+        assert sub.permissive.min() >= floor, sample
+        none = int(sub[sub.config == "none"].permissive.iloc[0])
+        assert (sub.permissive <= none).all(), sample  # devices only ever tighten
+
+
+def test_sectionalizer_results_file_is_what_the_code_produces():
+    fresh = _load("run_supplemental").sectionalizer_table()
+    saved = pd.read_csv(ROOT / "supplemental_sectionalizers.csv")
+    assert list(fresh.permissive) == list(saved.permissive)
+    assert np.allclose(fresh.median_factor, saved.median_factor, atol=1e-6)
+
+
+def test_sectionalizer_table_check_catches_a_wrong_cell():
+    cc = _load("check_claims")
+    vals = cc.compute()
+    text = (ROOT / "FINDINGS.md").read_text()
+    assert cc.check_sectionalizer_table(text, vals) == []
+    broken = text.replace("| two at 1/3 and 2/3 | 12 | 8 |", "| two at 1/3 and 2/3 | 9 | 8 |")
+    assert broken != text
+    assert any("two at 1/3 and 2/3" in f for f in cc.check_sectionalizer_table(broken, vals))

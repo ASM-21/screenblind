@@ -165,6 +165,13 @@ def compute() -> dict:
             ho_ft_worst_pct=100.0 * float(ft.headroom_fixed_pu.max()),
             ho_ml_worst_pct=100.0 * float(ml.headroom_fixed_pu.max()),
         )
+    # Sectionalizer arrangements tested against claim 7's own falsifier.
+    sect_path = ROOT / "supplemental_sectionalizers.csv"
+    if sect_path.exists():
+        st = pd.read_csv(sect_path)
+        out["sect_table"] = {(r.sample, r.config): int(r.permissive) for r in st.itertuples()}
+        out["sect_orig_floor"] = int(st[st["sample"] == "original"].permissive.min())
+        out["sect_hold_floor"] = int(st[st["sample"] == "holdout"].permissive.min())
     return out
 
 
@@ -212,6 +219,9 @@ CLAIMS: list[tuple[str, str, float | None, float]] = [
 
 
 FINDINGS_CLAIMS = [
+    # claim 7, sectionalizer falsifier
+    ("below **10 of 82** and", "sect_orig_floor", 0.5, 1.0),
+    ("never below **8 of 55**", "sect_hold_floor", 0.5, 1.0),
     # pre-registered holdout (claims 6 and 7)
     ("among the 39 holdout feeders", "ho_p1_tested", 0.5, 1.0),
     ("sitting at 0.442%", "ho_ft_worst_pct", 0.001, 1.0),
@@ -362,6 +372,45 @@ def check_margin_table(text: str, vals: dict) -> list[str]:
     return out
 
 
+SECTIONALIZER_LABELS = {
+    "none": "none",
+    "one at 1/2": "1@0.50",
+    "one at 2/3": "1@0.67",
+    "two at 1/3 and 2/3": "2@0.33,0.67",
+    "three at 1/4, 1/2, 3/4": "3@0.25,0.50,0.75",
+    "one at 0.90": "1@0.90",
+}
+
+
+def check_sectionalizer_table(text: str, vals: dict) -> list[str]:
+    """Check every cell of claim 7's sectionalizer table against the results file.
+
+    Scoped to its own header; its first column holds device arrangements, not
+    margins, so the margin-table parser cannot read it.
+    """
+    if "sect_table" not in vals:
+        return []
+    lines = text.splitlines()
+    try:
+        i = next(k for k, ln in enumerate(lines) if ln.startswith("| Sectionalizers |"))
+    except StopIteration:
+        return ["FINDINGS sectionalizer table is missing"]
+    seen = {}
+    for ln in lines[i + 2:]:
+        m = re.match(r"^\|\s*([^|]+?)\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|\s*$", ln)
+        if not m:
+            break
+        seen[m.group(1)] = (int(m.group(2)), int(m.group(3)))
+    out = []
+    for label, config in SECTIONALIZER_LABELS.items():
+        want = (vals["sect_table"][("original", config)], vals["sect_table"][("holdout", config)])
+        if label not in seen:
+            out.append(f"FINDINGS sectionalizer table: missing row {label!r}")
+        elif seen[label] != want:
+            out.append(f"FINDINGS sectionalizer table {label}: says {seen[label]}, code says {want}")
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--emit", action="store_true")
@@ -465,6 +514,8 @@ def main() -> int:
         failures += check_document(ROOT / "docs" / "PREREGISTRATION.md", PREREG_CLAIMS, vals, "PREREGISTRATION")
 
     failures += check_margin_table((ROOT / "FINDINGS.md").read_text(), vals)
+
+    failures += check_sectionalizer_table((ROOT / "FINDINGS.md").read_text(), vals)
 
     if failures:
         print(f"{len(failures)} claim(s) drifted:\n")

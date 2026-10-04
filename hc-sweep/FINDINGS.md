@@ -169,6 +169,26 @@ worst counterexample sat at **1.459%**, within 0.05 points of the cutoff. Read
 demonstrated margin. The rate replicated: 10 of 55 holdout feeders against 16
 of 82.
 
+- **No sectionalizer arrangement rescues it.** This claim originally named, as
+  its own falsifier, a per-section reading with realistic device placement
+  that removes the fixed-bank failures. Tested on both samples: more devices
+  and later devices tighten the screen, but the original sample never drops
+  below **10 of 82** and the holdout never below **8 of 55**, across one to
+  three devices placed anywhere up to 90% of the way down the trunk.
+
+| Sectionalizers | Original (82) | Holdout (55) |
+|---|---|---|
+| none | 23 | 10 |
+| one at 1/2 | 16 | 10 |
+| one at 2/3 | 12 | 8 |
+| two at 1/3 and 2/3 | 12 | 8 |
+| three at 1/4, 1/2, 3/4 | 11 | 8 |
+| one at 0.90 | 10 | 8 |
+
+  Two devices at 1/3 and 2/3 give exactly the count of one at 2/3, and that
+  is the structural point: with load concentrated near the substation the
+  **tail section always binds**, so the last device's position matters and
+  the number of devices does not.
 - **Voltage-controlled banks leave it conservative** in every feeder, under
   either reading.
 
@@ -187,10 +207,12 @@ stands between the quantitative screen and an overvoltage.
 screen's design and the debate over its level are in the Order No. 792 record
 (see LITERATURE.md); an evaluation of the screen under fixed capacitor banks
 was not found. *Falsified by:* a feeder without any fixed bank where the
-screen is permissive, or a per-section application with realistic
-sectionalizer placement that removes the fixed-bank failures. *Not modeled:*
-more than one sectionalizer, sectionalizers placed by protection practice
-rather than at the midpoint, and the voltage and power quality screen itself,
+screen is permissive. The second falsifier this claim originally listed, a
+sectionalizer arrangement that removes the fixed-bank failures, has been
+tested and did not occur (table above). *Not modeled:* generation concentrated
+toward the feeder end rather than spread uniformly, which would load the tail
+section harder still; sectionalizers placed by coordination studies rather
+than at fixed fractions; and the voltage and power quality screen itself,
 which is an engineering judgement rather than a formula.
 
 ---

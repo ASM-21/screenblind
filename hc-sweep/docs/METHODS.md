@@ -266,3 +266,21 @@ The directed search attacks the screen with no bank at all, by coordinate
 descent from the corner the structural argument predicts is most hostile, and
 writes its result to `supplemental_hunt.csv`. A test re-solves the stored best
 feeder and confirms the stored ratio.
+
+
+## Sectionalizer arrangements (claim 7's falsifier)
+
+`supplemental.sectioned_factor(spec, cuts)` generalizes the midpoint reading to
+any set of device positions. Each line section must keep its own share of
+generation under its own minimum load; with generation spread uniformly that
+caps the feeder total at minimum load times the smallest ratio of a section's
+load share to its bus share. Load concentrated near the substation makes the
+tail section's ratio the smallest, so the last device's position decides the
+result and upstream devices change nothing, which a test pins.
+
+`tools/run_supplemental.py` evaluates nine arrangements, from none to three
+devices, on both the original sample and the pre-registered holdout, and writes
+`supplemental_sectionalizers.csv`. Positions beyond 90% of the trunk are
+excluded for a model reason, not a convenient one: with 6 to 16 load buses a
+device that close to the end can leave no bus downstream, an empty section that
+constrains nothing and silently reverts the screen to the feeder-level reading.

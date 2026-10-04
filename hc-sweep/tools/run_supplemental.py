@@ -26,6 +26,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from hcsweep.feeder import FeederSpec, baseline_feasible  # noqa: E402
 from hcsweep.hosting import hosting_capacity  # noqa: E402
 from hcsweep.supplemental import (  # noqa: E402
+    sectioned_factor,
     fast_track_to_minimum_load,
     minimum_load_allowance,
     section_factor,
@@ -63,6 +64,46 @@ def per_feeder(source: str = "capbank_sweep.csv", seed: int = CAPBANK_SEED) -> p
             row[f"ml_{mode}"] = feeder
             row[f"ml_sec_{mode}"] = feeder / sf
         rows.append(row)
+    return pd.DataFrame(rows)
+
+
+# Sectionalizer configurations tested against claim 7's own falsifier. Each is
+# the list of device positions as fractions of the trunk. Positions past 0.9
+# are excluded: with 6-16 load buses a device that close to the end can leave
+# no bus downstream, an empty section that constrains nothing.
+SECTIONALIZER_CONFIGS: dict[str, list[float]] = {
+    "none": [],
+    "1@0.50": [0.5],
+    "1@0.67": [2 / 3],
+    "2@0.33,0.67": [1 / 3, 2 / 3],
+    "3@0.25,0.50,0.75": [0.25, 0.5, 0.75],
+    "1@0.75": [0.75],
+    "1@0.80": [0.80],
+    "1@0.85": [0.85],
+    "1@0.90": [0.90],
+}
+SAMPLES = (("original", "capbank_sweep.csv", CAPBANK_SEED),
+           ("holdout", "capbank_holdout.csv", 61))
+
+
+def sectionalizer_table() -> pd.DataFrame:
+    """Permissive count under every sectionalizer configuration, both samples.
+
+    Hosting capacity is physical and does not change with protection devices;
+    only the screen's allowance does, so this needs no new power flows.
+    """
+    rows = []
+    for sample, source, seed in SAMPLES:
+        cb = pd.read_csv(ROOT / source)
+        ok = cb[~cb.misapplied_fixed.astype(bool)]
+        specs = replay_specs(set(int(i) for i in ok.draw_index), seed)
+        ml = np.array([fast_track_to_minimum_load(r, specs[int(i)].min_daytime_load_frac)
+                       for r, i in zip(ok.ratio_fixed, ok.draw_index)])
+        for name, cuts in SECTIONALIZER_CONFIGS.items():
+            f = np.array([sectioned_factor(specs[int(i)], cuts) for i in ok.draw_index])
+            rows.append({"sample": sample, "config": name, "scored": len(ok),
+                         "permissive": int((ml / f < 1).sum()),
+                         "median_factor": float(np.median(f))})
     return pd.DataFrame(rows)
 
 
@@ -110,6 +151,8 @@ def main() -> int:
     ap.add_argument("--out", default="supplemental_capbank.csv")
     args = ap.parse_args()
     per_feeder(args.source, args.seed).round(8).to_csv(ROOT / args.out, index=False)
+    sectionalizer_table().round(8).to_csv(ROOT / "supplemental_sectionalizers.csv", index=False)
+    print("wrote supplemental_sectionalizers.csv")
     print(f"wrote {args.out}")
     if args.hunt:
         directed_search().to_csv(ROOT / "supplemental_hunt.csv", index=False)
