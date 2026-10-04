@@ -40,3 +40,27 @@ Each prediction is reported as held or failed in FINDINGS. If P1 or P2 fails,
 the threshold in the corresponding claim is withdrawn and the claim rescoped
 in place to say the headroom condition is necessary but not a usable cutoff.
 No threshold will be adjusted after seeing the holdout.
+
+
+## Outcome (added after scoring; everything above is unchanged)
+
+Generated in the commit after the one that added this file. 60 feeders drawn
+with seed 61; 5 excluded by the misapplied-bank gate, as pre-specified; 55
+scored. Headroom was computed by `tools/add_headroom.py`, which a test confirms
+reproduces the original sample's headroom column to machine precision, so the
+holdout was scored by the same code as the sample it tests.
+
+| Prediction | Outcome | Detail |
+|---|---|---|
+| P1 | **Held** | 0 Fast Track counterexamples among 39 feeders with at least 1.0% headroom; the worst counterexample had 0.442% |
+| P2 | **Held, narrowly** | 0 per-section minimum-load counterexamples among 31 feeders with at least 1.5% headroom; the worst counterexample had **1.459%**, within 0.05 points of the cutoff |
+| P3 | **Held** | 10 minimum-load counterexamples against 5 for Fast Track |
+
+The counterexample rates also replicated: Fast Track permissive on 5 of 55
+holdout feeders against 6 of 82 originally, the per-section minimum-load screen
+on 10 of 55 against 16 of 82. Voltage-controlled banks again produced none.
+
+**How to read P2.** It held as stated, and no threshold was adjusted. But a
+counterexample within 0.05 points of the cutoff means 1.5% is a boundary these
+two samples happen not to cross, not a line with demonstrated margin. FINDINGS
+claim 7 says so.

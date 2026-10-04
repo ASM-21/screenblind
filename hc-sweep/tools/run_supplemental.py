@@ -35,8 +35,8 @@ from hcsweep.sweep import RANGES, sample_spec  # noqa: E402
 CAPBANK_SEED = 59  # must match tools/run_capbank.py
 
 
-def replay_specs(draws: set[int]) -> dict[int, FeederSpec]:
-    rng = np.random.default_rng(CAPBANK_SEED)
+def replay_specs(draws: set[int], seed: int = CAPBANK_SEED) -> dict[int, FeederSpec]:
+    rng = np.random.default_rng(seed)
     out = {}
     for i in range(max(draws) + 1):
         s = sample_spec(rng)
@@ -45,14 +45,14 @@ def replay_specs(draws: set[int]) -> dict[int, FeederSpec]:
     return out
 
 
-def per_feeder() -> pd.DataFrame:
-    cb = pd.read_csv(ROOT / "capbank_sweep.csv")
-    specs = replay_specs(set(int(i) for i in cb.draw_index))
+def per_feeder(source: str = "capbank_sweep.csv", seed: int = CAPBANK_SEED) -> pd.DataFrame:
+    cb = pd.read_csv(ROOT / source)
+    specs = replay_specs(set(int(i) for i in cb.draw_index), seed)
     rows = []
     for _, r in cb.iterrows():
         s = specs[int(r.draw_index)]
         if abs(s.length_km - r.length_km) > 1e-9:
-            raise SystemExit("spec replay does not match capbank_sweep.csv")
+            raise SystemExit(f"spec replay does not match {source}: wrong seed?")
         sf = section_factor(s)
         row = {"draw_index": int(r.draw_index), "min_frac": s.min_daytime_load_frac,
                "taper": s.taper, "section_factor": sf,
@@ -105,9 +105,12 @@ def directed_search() -> pd.DataFrame:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--hunt", action="store_true")
+    ap.add_argument("--source", default="capbank_sweep.csv")
+    ap.add_argument("--seed", type=int, default=CAPBANK_SEED)
+    ap.add_argument("--out", default="supplemental_capbank.csv")
     args = ap.parse_args()
-    per_feeder().round(8).to_csv(ROOT / "supplemental_capbank.csv", index=False)
-    print("wrote supplemental_capbank.csv")
+    per_feeder(args.source, args.seed).round(8).to_csv(ROOT / args.out, index=False)
+    print(f"wrote {args.out}")
     if args.hunt:
         directed_search().to_csv(ROOT / "supplemental_hunt.csv", index=False)
         print("wrote supplemental_hunt.csv")

@@ -200,7 +200,7 @@ def check_document(path, claims, vals, label):
             if str(actual) not in quoted:
                 out.append(f"{label} {key}: says {quoted!r}, code says {actual!r}")
             continue
-        claimed = float(_re.findall(r"-?[\d,]+\.?\d*", quoted)[0].replace(",", ""))
+        claimed = float(_re.findall(r"-?\d[\d,]*\.?\d*", quoted)[0].replace(",", ""))
         if abs(claimed - float(actual) * scale) > tol:
             out.append(f"{label} {key}: says {claimed}, code says "
                        f"{float(actual) * scale:.4f}")

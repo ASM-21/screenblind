@@ -25,6 +25,9 @@ from hcsweep.feeder import baseline_feasible  # noqa: E402
 from hcsweep.hosting import hosting_capacity  # noqa: E402
 from hcsweep.sweep import sample_spec  # noqa: E402
 
+sys.path.insert(0, str(ROOT / "tools"))
+from add_headroom import headroom  # noqa: E402
+
 KVAR_FRAC_RANGE = (0.3, 1.0)  # of peak reactive load
 
 
@@ -72,6 +75,7 @@ def main() -> int:
                 ratio_voltage=volt["ratio"],
                 binding_voltage=volt["binding"],
                 misapplied_voltage=volt["misapplied"],
+                headroom_fixed_pu=headroom(spec, frac),
             )
             rows.append(row)
         draw += 1

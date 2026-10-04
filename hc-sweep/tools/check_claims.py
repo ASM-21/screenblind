@@ -144,6 +144,27 @@ def compute() -> dict:
             **{f"sup_sec_{m}": int((so[so.headroom_fixed_pu >= m / 10000.0].ml_sec_fixed < 1).sum())
                for m in (50, 100, 150)},
         )
+    # Out-of-sample holdout (docs/PREREGISTRATION.md), read from results files.
+    ho_path = ROOT / "capbank_holdout.csv"
+    if ho_path.exists():
+        hc = pd.read_csv(ho_path)
+        hs = pd.read_csv(ROOT / "supplemental_holdout.csv")
+        hok = hc[~hc.misapplied_fixed.astype(bool)]
+        hso = hs[~hs.misapplied_fixed.astype(bool)]
+        ft = hok[hok.ratio_fixed < 1]
+        ml = hso[hso.ml_sec_fixed < 1]
+        out.update(
+            ho_scored=len(hok),
+            ho_misapplied=int(hc.misapplied_fixed.astype(bool).sum()),
+            ho_ft_ce=len(ft),
+            ho_ml_ce=len(ml),
+            ho_p1_tested=int((hok.headroom_fixed_pu >= 0.01).sum()),
+            ho_p1_violators=int(((hok.headroom_fixed_pu >= 0.01) & (hok.ratio_fixed < 1)).sum()),
+            ho_p2_tested=int((hso.headroom_fixed_pu >= 0.015).sum()),
+            ho_p2_violators=int(((hso.headroom_fixed_pu >= 0.015) & (hso.ml_sec_fixed < 1)).sum()),
+            ho_ft_worst_pct=100.0 * float(ft.headroom_fixed_pu.max()),
+            ho_ml_worst_pct=100.0 * float(ml.headroom_fixed_pu.max()),
+        )
     return out
 
 
@@ -191,6 +212,12 @@ CLAIMS: list[tuple[str, str, float | None, float]] = [
 
 
 FINDINGS_CLAIMS = [
+    # pre-registered holdout (claims 6 and 7)
+    ("among the 39 holdout feeders", "ho_p1_tested", 0.5, 1.0),
+    ("sitting at 0.442%", "ho_ft_worst_pct", 0.001, 1.0),
+    ("too, 5 of 55 against", "ho_ft_ce", 0.5, 1.0),
+    ("sat at **1.459%**", "ho_ml_worst_pct", 0.001, 1.0),
+    ("replicated: 10 of 55 holdout", "ho_ml_ce", 0.5, 1.0),
     # claim 7, supplemental minimum-load screen
     ("all 300 sampled feeders**, floor", "sup_pop_n", 0.5, 1.0),
     ("**1.231x**, median", "sup_pop_min", 0.001, 1.0),
@@ -227,6 +254,19 @@ FINDINGS_CLAIMS = [
 ]
 
 
+PREREG_CLAIMS = [
+    ("0 Fast Track counterexamples among 39", "ho_p1_violators", 0.5, 1.0),
+    ("counterexamples among 39 feeders", "ho_p1_tested", 0.5, 1.0),
+    ("counterexample had 0.442%", "ho_ft_worst_pct", 0.001, 1.0),
+    ("0 per-section minimum-load counterexamples among 31", "ho_p2_violators", 0.5, 1.0),
+    ("counterexamples among 31 feeders", "ho_p2_tested", 0.5, 1.0),
+    ("counterexample had **1.459%**", "ho_ml_worst_pct", 0.001, 1.0),
+    ("| 10 minimum-load counterexamples against 5", "ho_ml_ce", 0.5, 1.0),
+    ("counterexamples against 5 for Fast Track", "ho_ft_ce", 0.5, 1.0),
+    ("5 excluded by the misapplied-bank gate", "ho_misapplied", 0.5, 1.0),
+    ("pre-specified; 55 scored", "ho_scored", 0.5, 1.0),
+]
+
 def check_document(path, claims, vals, label):
     """Check quoted figures in a second prose document against the same values.
 
@@ -259,7 +299,7 @@ def check_document(path, claims, vals, label):
             if str(actual) not in quoted:
                 out.append(f"{label} {key}: says {quoted!r}, code says {actual!r}")
             continue
-        claimed = float(_re.findall(r"-?[\d,]+\.?\d*", quoted)[0].replace(",", ""))
+        claimed = float(_re.findall(r"-?\d[\d,]*\.?\d*", quoted)[0].replace(",", ""))
         if abs(claimed - float(actual) * scale) > tol:
             out.append(f"{label} {key}: says {claimed}, code says "
                        f"{float(actual) * scale:.4f}")
@@ -419,6 +459,10 @@ def main() -> int:
             failures.append(f"novelty overclaim: {phrase!r}")
 
     failures += check_document(ROOT / "FINDINGS.md", FINDINGS_CLAIMS, vals, "FINDINGS")
+
+    if (ROOT / "docs" / "PREREGISTRATION.md").exists() and "ho_scored" in vals:
+
+        failures += check_document(ROOT / "docs" / "PREREGISTRATION.md", PREREG_CLAIMS, vals, "PREREGISTRATION")
 
     failures += check_margin_table((ROOT / "FINDINGS.md").read_text(), vals)
 

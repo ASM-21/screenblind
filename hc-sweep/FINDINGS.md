@@ -105,6 +105,13 @@ and placed by the two-thirds rule.
 | 0.5% | 67 | 1 |
 | 1% | 54 | 0 |
 
+**Tested out of sample.** The 1% threshold was read off these 82 feeders, so it
+was pre-registered (docs/PREREGISTRATION.md, committed before any new data) and
+tested on 55 fresh feeders from a different seed. It held: no Fast Track
+counterexample among the 39 holdout feeders with at least 1% headroom, the
+worst holdout counterexample sitting at 0.442%. The rate replicated too, 5
+of 55 against 6 of 82.
+
 The screen compares nameplate with peak load and never looks at voltage
 headroom. A fixed bank consumes that headroom silently, so the screen's
 conservatism rests on a margin it cannot see. Counterexamples sit at
@@ -153,6 +160,14 @@ allowance, so this screen approves the larger projects.
 | 0.5% | 67 | 5 |
 | 1% | 54 | 2 |
 | 1.5% | 39 | 0 |
+
+**Tested out of sample, and held narrowly.** The 1.5% threshold was
+pre-registered with claim 6's and tested on the same 55 holdout feeders. No
+holdout feeder with at least 1.5% headroom made the screen permissive, but the
+worst counterexample sat at **1.459%**, within 0.05 points of the cutoff. Read
+1.5% as a boundary two samples happen not to cross, not as a line with
+demonstrated margin. The rate replicated: 10 of 55 holdout feeders against 16
+of 82.
 
 - **Voltage-controlled banks leave it conservative** in every feeder, under
   either reading.

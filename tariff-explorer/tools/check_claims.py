@@ -212,7 +212,7 @@ def check_document(path, claims, vals, label):
             if str(actual) not in quoted:
                 out.append(f"{label} {key}: says {quoted!r}, code says {actual!r}")
             continue
-        claimed = float(_re.findall(r"-?[\d,]+\.?\d*", quoted)[0].replace(",", ""))
+        claimed = float(_re.findall(r"-?\d[\d,]*\.?\d*", quoted)[0].replace(",", ""))
         if abs(claimed - float(actual) * scale) > tol:
             out.append(f"{label} {key}: says {claimed}, code says "
                        f"{float(actual) * scale:.4f}")
@@ -245,7 +245,7 @@ def main() -> int:
         if claims_text.count(quoted) > 1:
             failures.append(f"README quotes {quoted!r} {claims_text.count(quoted)} times; a drift in one copy would hide behind another. Quote enough surrounding text to make it unique ({key})")
             continue
-        nums = re.findall(r"-?[\d,]+\.?\d*", quoted)
+        nums = re.findall(r"-?\d[\d,]*\.?\d*", quoted)
         claimed = float(nums[0].replace(",", ""))
         actual = float(vals[key]) * scale
         if abs(claimed - actual) > tol:
