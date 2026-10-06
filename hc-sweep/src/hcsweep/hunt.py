@@ -23,18 +23,23 @@ import pandas as pd
 
 from .feeder import FeederSpec, baseline_feasible
 from .hosting import hosting_capacity
+from .siting import der_buses
 from .sweep import N_BUSES, RANGES
 
 # Parameters the search is allowed to move, and their bounds.
 SEARCH_KEYS = tuple(RANGES)
 
 
-def ratio_of(spec: FeederSpec) -> float:
-    """Screen conservatism, or +inf for a feeder that is not valid at baseline."""
+def ratio_of(spec: FeederSpec, placement: str = "uniform") -> float:
+    """Screen conservatism, or +inf for a feeder that is not valid at baseline.
+
+    `placement` is "uniform" (claims 1-2), "tail_quarter" or "end" (claim 8);
+    see siting.der_buses.
+    """
     ok, _ = baseline_feasible(spec)
     if not ok:
         return float("inf")
-    r = hosting_capacity(spec).ratio
+    r = hosting_capacity(spec, der_buses=der_buses(spec, placement)).ratio
     return float(r) if np.isfinite(r) else float("inf")
 
 
@@ -89,10 +94,10 @@ def adversarial_corners() -> list[FeederSpec]:
 
 
 def coordinate_descent(
-    start: FeederSpec, rounds: int = 3, grid: int = 7
+    start: FeederSpec, rounds: int = 3, grid: int = 7, placement: str = "uniform"
 ) -> tuple[FeederSpec, float]:
     """Greedily move one parameter at a time to reduce the ratio."""
-    best, best_r = start, ratio_of(start)
+    best, best_r = start, ratio_of(start, placement)
 
     for _ in range(rounds):
         improved = False
@@ -100,7 +105,7 @@ def coordinate_descent(
             lo, hi = RANGES[key]
             for v in np.linspace(lo, hi, grid):
                 cand = replace(best, **{key: float(v)})
-                r = ratio_of(cand)
+                r = ratio_of(cand, placement)
                 if r < best_r - 1e-9:
                     best, best_r, improved = cand, r, True
         if not improved:
@@ -112,6 +117,7 @@ def hunt(
     n_restarts: int = 6,
     seed: int = 5,
     explicit_source_impedance: bool = False,
+    placement: str = "uniform",
 ) -> pd.DataFrame:
     """Run the full counterexample search and report every local minimum found."""
     rng = np.random.default_rng(seed)
@@ -127,14 +133,16 @@ def hunt(
 
     rows = []
     for i, start in enumerate(starts):
-        spec, r = coordinate_descent(start)
+        spec, r = coordinate_descent(start, placement=placement)
         if not np.isfinite(r):
             continue
-        row = hosting_capacity(spec).as_dict()
+        row = hosting_capacity(spec, der_buses=der_buses(spec, placement)).as_dict()
         row.update(
             start_kind="corner" if i < len(adversarial_corners()) else "random",
             min_ratio=r,
             explicit_source=explicit_source_impedance,
+            placement=placement,
+            **{f"spec_{k}": getattr(spec, k) for k in (*RANGES, "n_buses")},
         )
         rows.append(row)
     return pd.DataFrame(rows)
