@@ -71,7 +71,7 @@ git clone https://github.com/ASM-21/grid-lab-audits && cd grid-lab-audits
 
 That one command is the whole verification story: every test suite, every
 claim guard, the figure-freshness and link checks, and the generated counts in
-[MANIFEST.md](MANIFEST.md). It takes about four minutes, most of it power-flow
+[MANIFEST.md](MANIFEST.md). It takes about fifteen minutes, most of it power-flow
 solves in `hc-sweep`, and the same sequence runs in CI on every push. To work on one
 study alone, each is independently installable:
 

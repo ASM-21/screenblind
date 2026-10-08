@@ -1,5 +1,6 @@
 # Exact versions of the environment in which every result, figure and test in
-# this repository was last verified (Python 3.12.3).
+# this repository was last verified (Python 3.12.3; also reproduced byte-for-byte,
+# figures included, under Python 3.13 on 8 October 2026).
 #
 # A pip constraints file: it pins versions without forcing packages a study
 # does not need.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build a throwaway venv, install all three repos, and run every test suite and
+# Build a throwaway venv, install all three studies, and run every test suite and
 # claim guard. Exits non-zero if anything fails, so it works as a CI entrypoint.
 #
 #   ./verify_all.sh          use ./.venv-verify
@@ -83,7 +83,7 @@ fi
 
 echo
 if [ ${#FAILED[@]} -eq 0 ]; then
-  echo "ALL GREEN: ${#REPOS[@]} repos, tests and claim guards pass"
+  echo "ALL GREEN: ${#REPOS[@]} studies, tests and claim guards pass"
   status=0
 else
   echo "FAILURES: ${FAILED[*]}"
