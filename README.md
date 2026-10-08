@@ -9,15 +9,15 @@ result that would prove its own headline wrong.**
 
 These started as tracks in a private research monorepo, where each headline was
 read off a handful of hand-picked cases. That is enough to display a trend and
-not enough to falsify one. Each repo here re-tests one of those claims against
+not enough to falsify one. Each study here re-tests one of those claims against
 a population, and reports what happened even when the answer was "the original
 claim was wrong."
 
-| Repo | Question | Verdict |
+| Study | Question | Verdict |
 |---|---|---|
-| [`hc-sweep`](hc-sweep/) | Does the FERC Fast Track 15% screen block DER a feeder could host? | Claim **held**, except under fixed capacitor banks; magnitudes off by ~4x |
-| [`carbon-signal-atlas`](carbon-signal-atlas/) | Does shifting load on a published carbon signal cut emissions? | Claim **falsified** as a universal, 11 of 13 grids |
-| [`tariff-explorer`](tariff-explorer/) | How much of solar's bill value is the panels vs the tariff? | Mostly the **tariff**, $772/yr on identical hardware |
+| [`hc-sweep`](hc-sweep/) | Does the SGIP Fast Track 15% screen block generation a feeder could host? | Conservative in every sampled feeder; **defeated only where light-load voltage headroom is thin** |
+| [`carbon-signal-atlas`](carbon-signal-atlas/) | Does shifting load on a published carbon signal cut emissions? | Claim **falsified** as a universal: it backfires in most regions, not all |
+| [`tariff-explorer`](tariff-explorer/) | How much of solar's bill value is the panels vs the tariff? | Mostly the **tariff**: $772/yr on identical hardware |
 
 
 > **Personal project, not employer work.** Written and maintained by
@@ -35,18 +35,22 @@ claim was wrong."
 
 **hc-sweep.** Across 300 randomly sampled feeders the screen was conservative in
 every one, by a median of 8x and never less than 2.3x; a directed search for the
-worst case reached 1.4x. It stayed conservative under mid-line
-voltage regulators and IEEE 1547 volt-var control, but not under a fixed
-capacitor bank on feeders left with under 1% light-load voltage headroom. The
-screen larger projects face next, supplemental review's 100%-of-minimum-load
-test, holds structurally without fixed banks but is markedly more fragile with
-them: the concern utilities raised when FERC adopted it in 2013. Two pandapower parameters (`s_sc_max_mva`, and a
-transformer's `tap_changer_type`) turn out to be silently ignored by the power
-flow, so a model can appear to vary source strength or tap position while
-varying nothing at all.
+worst case reached 1.4x. Mid-line voltage regulators and IEEE 1547 volt-var
+control did not change that, judged by overvoltage and thermal limits. Two
+things did, and both work by consuming voltage headroom the screen never looks
+at: a fixed capacitor bank, on feeders it leaves with under 1% light-load
+voltage headroom, and a single project at the far end of a feeder whose
+substation runs at the top of the voltage band, where a pre-registered search
+found one at 0.68x that none of Fast Track's other screens catch. The screen
+larger projects face next, supplemental review's 100%-of-minimum-load test,
+holds without fixed banks and is markedly more fragile with them: the concern
+utilities raised when FERC adopted it in 2013. Along the way, two pandapower
+parameters (`s_sc_max_mva`, and a transformer's `tap_changer_type`) turned out
+to be silently ignored by the power flow, so a model can appear to vary source
+strength or tap position while varying nothing at all.
 
 **carbon-signal-atlas.** Scheduling a battery on a grid's published *average*
-carbon intensity raises marginal emissions in 11 of 13 balancing authorities.
+carbon intensity raises marginal emissions in 11 of 13 grid regions.
 What predicts the damage is not how clean the grid is (r = -0.40) but how the
 two hourly signals line up (r = -0.91), so a grid can be screened from two
 24-hour profiles with no dispatch model at all.
@@ -67,7 +71,7 @@ That one command is the whole verification story: every test suite, every
 claim guard, the figure-freshness and link checks, and the generated counts in
 [MANIFEST.md](MANIFEST.md). It takes about four minutes, most of it power-flow
 solves in `hc-sweep`, and the same sequence runs in CI on every push. To work on one
-repo alone, each is independently installable:
+study alone, each is independently installable:
 
 ```bash
 cd hc-sweep && pip install -c ../constraints.txt -e . && python -m pytest -q
@@ -75,7 +79,7 @@ cd hc-sweep && pip install -c ../constraints.txt -e . && python -m pytest -q
 
 ## Reading the results
 
-Each repo carries three documents, in the order worth reading them:
+Each study carries three documents, in the order worth reading them:
 
 | File | What it is |
 |---|---|
@@ -83,9 +87,14 @@ Each repo carries three documents, in the order worth reading them:
 | `FINDINGS.md` | Numbered claims, each depending only on those above, with scope conditions and what would falsify the argument |
 | `LITERATURE.md` | What the literature and regulatory record already established, searched **after** the results existed, and specifically what that search changed |
 
-The literature search cost all three repos their framing. Two headline results
+Where a result could have been tuned to the data, `hc-sweep` committed the
+design and predictions first: its `docs/PREREGISTRATION*.md` files each
+precede their data in git history, with the outcome appended below, and tests
+check both the ordering and that the scoring code never changed.
+
+The literature search cost all three studies their framing. Two headline results
 turned out to be re-demonstrations of published work, and in
-`carbon-signal-atlas` the core claim had been published before this repo
+`carbon-signal-atlas` the core claim had been published before this study
 measured it. That reduction is stated in each README rather than buried, and a
 build guard fails if the attribution is ever deleted.
 
@@ -96,14 +105,17 @@ value. The most useful ones need data I could not reach.
 
 All three carry the same two habits, which came out of getting burned:
 
-**A claim guard.** `tools/check_claims.py` in each repo pairs every number
-quoted in the README with the code that recomputes it and exits non-zero on
-drift. It exists because `carbon-signal-atlas` shipped a claim that quietly
+**A claim guard.** `tools/check_claims.py` in each study pairs every number
+quoted in its README and FINDINGS with the code that recomputes it and exits
+non-zero on drift. `tools/check_bundle.py` does the same for this page,
+recomputing every figure quoted here through the owning study's own guard, and
+also holds the licenses, citation files and retired phrasings consistent
+across the whole bundle. It exists because `carbon-signal-atlas` shipped a claim that quietly
 stopped being true when the sample grew, and nothing failed, because the claim
 lived in prose. Each guard also refuses specific overreach: the atlas rejects
 universal phrasing outside its retraction note, and `hc-sweep` rejects turning a
-bounded null result into a proof. Both guards have a test that feeds them a
-deliberately broken README to prove they can actually fail.
+bounded null result into a proof. Each guard is tested by feeding it a
+deliberately broken document, to prove it can actually fail.
 
 **Assumptions that move the headline get pinned by a regression test and named
 in the README.** Several nearly produced false findings: a regulator lock point
@@ -121,17 +133,21 @@ synthetic feeders. `tariff-explorer` uses synthetic tariffs in the real URDB
 record format, so the mechanisms transfer but the dollar figures are not any
 specific utility's rates.
 
-The shared blocker: LBNL, PJM Data Miner, EIA, OpenEI URDB and ENTSO-E are all
-unreachable from the environment this was built in (HTTP 403 at the egress
-proxy). That is what stands between these and real feeder models, interchange
-data, nodal prices, and live tariffs. Each repo states its own version of this
-under "Open blocker."
+The shared blocker: LBNL, PJM Data Miner, EIA, OpenEI URDB, OEDI and ENTSO-E
+all returned HTTP 403 at the egress proxy of the environment this was built
+in, last checked on 8 October 2026. That is what stands between these studies
+and interchange data, nodal prices, live tariffs and large synthetic feeder
+sets. One gap has an open door: EPRI's test circuits, derived from real
+utility feeders and published with OpenDSS, are reachable through git, and
+running `hc-sweep` on them is the next study. Each study states its own
+version of this under "Open blocker."
 
 ## Attribution
 
 Andrew Morrissey, ORCID
-[0009-0004-8758-2687](https://orcid.org/0009-0004-8758-2687). Each repo carries a
-`CITATION.cff` pointing at `github.com/ASM-21/<repo>`.
+[0009-0004-8758-2687](https://orcid.org/0009-0004-8758-2687). Cite the bundle
+with the root [`CITATION.cff`](CITATION.cff); each study also carries its own,
+pointing to its directory in this repository.
 
 ## Repository layout
 
@@ -140,6 +156,9 @@ hc-sweep/               the 15% interconnection screen, audited against a feeder
 carbon-signal-atlas/    average vs marginal carbon signals, 13 grid regions
 tariff-explorer/        net-metering export compensation, 8760-hour bill engine
 verify_all.sh           one command: clean venv, all tests, all claim guards
+tools/                  bundle checks: check_bundle.py, check_links.py, update_manifest.py
+constraints.txt         the exact versions every result and figure was verified under
+MANIFEST.md             test and claim counts, generated, never typed
 CONTRIBUTING.md         scoped first contributions, ordered by value
 ```
 
@@ -148,6 +167,7 @@ README, FINDINGS, LITERATURE, tests and claim guard.
 
 ## Licensing
 
-`hc-sweep` and `tariff-explorer` are MIT. `carbon-signal-atlas` is Apache-2.0,
-matching the license of the grid data it redistributes. Each repo carries its
-own `LICENSE` and `CITATION.cff`, and each is tagged `findings-2026-08`.
+Apache-2.0 throughout: the root [`LICENSE`](LICENSE) and each study's own.
+`carbon-signal-atlas` redistributes CarbonCast grid data, also Apache-2.0, with
+attribution in its `NOTICE`. Releases are tagged in git, and the root
+`CITATION.cff` names the current version.

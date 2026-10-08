@@ -47,6 +47,9 @@ echo
 echo "==> links and figures"
 "$PY" "$ROOT/tools/check_links.py" || FAILED+=("links")
 "$PY" "$ROOT/tools/update_manifest.py" --check || FAILED+=("manifest")
+echo "==> bundle: root README figures, licenses, citations, retired phrasings"
+"$PY" "$ROOT/tools/check_bundle.py" 2>&1 | grep -v numba || FAILED+=("bundle")
+"$PY" "$ROOT/tools/check_bundle.py" --self-test 2>&1 | grep -v numba || FAILED+=("bundle-self-test")
 
 # figure freshness: regenerate every figure and require byte equality with the
 # committed PNGs. Holds only under constraints.txt, which this venv uses. Adds
@@ -57,7 +60,8 @@ if [ "${SKIP_FIGURES:-0}" != "1" ] && [ -d "$ROOT/.git" ]; then
   ( cd "$ROOT/hc-sweep" && "$PY" tools/make_figures.py >/dev/null 2>&1 \
       && "$PY" tools/make_voltvar_figures.py >/dev/null 2>&1 \
       && "$PY" tools/make_regulator_figures.py >/dev/null 2>&1 \
-      && "$PY" tools/make_capbank_figures.py >/dev/null 2>&1 ) || FAILED+=("figures:hc-sweep")
+      && "$PY" tools/make_capbank_figures.py >/dev/null 2>&1 \
+      && "$PY" tools/make_siting_figures.py >/dev/null 2>&1 ) || FAILED+=("figures:hc-sweep")
   ( cd "$ROOT/carbon-signal-atlas" && PYTHONPATH=src "$PY" tools/make_figures.py >/dev/null 2>&1 ) \
       || FAILED+=("figures:carbon-signal-atlas")
   ( cd "$ROOT/tariff-explorer" && PYTHONPATH=src "$PY" tools/make_figures.py >/dev/null 2>&1 ) \

@@ -1,14 +1,18 @@
 cff-version: 1.2.0
 message: "If you use these findings, please cite this repository."
-title: "carbon-signal-atlas: average vs marginal carbon signals across 13 balancing authorities"
+title: "carbon-signal-atlas: average vs marginal carbon signals across 13 grid regions"
 abstract: >-
-  Does average-vs-marginal carbon signal choice invert emissions savings? Tested across 13 balancing authorities.
+  Does scheduling flexible load on a published average carbon signal cut
+  emissions? Tested across 13 grid regions (balancing authorities and bidding
+  zones) with measured CarbonCast data: it raises marginal emissions in 11 of
+  13, and the damage tracks how the average and marginal signals line up rather
+  than how clean the grid is.
 authors:
   - family-names: "Morrissey"
     given-names: "Andrew"
     orcid: "https://orcid.org/0009-0004-8758-2687"
 license: Apache-2.0
-repository-code: "https://github.com/ASM-21/carbon-signal-atlas"
+repository-code: "https://github.com/ASM-21/grid-lab-audits/tree/main/carbon-signal-atlas"
 version: "1.0.0"
 date-released: "2026-08-30"
 keywords:
@@ -18,6 +22,6 @@ keywords:
   - demand-response
   - electricity
   - energy
-  - carbonpcast
+  - carboncast
   - load-shifting
   - reproducibility

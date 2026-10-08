@@ -1,13 +1,13 @@
 # Contributing
 
-Every finding in these repos is scoped to synthetic or bundled data. **The
+Every finding in these studies is scoped to synthetic or bundled data. **The
 single most valuable contribution is testing a claim on data I could not
 reach.** Each item below has a finish line and a file to start in.
 
 ## Most valuable first
 
 **1. Run `tariff-explorer` on a real filed tariff.** One command, needs a free
-OpenEI API key. Every dollar figure in that repo is from synthetic
+OpenEI API key. Every dollar figure in that study is from synthetic
 URDB-format fixtures; nobody knows yet whether the $772/yr export-regime spread
 holds on a real rate.
 ```bash
@@ -20,14 +20,17 @@ python -m tarifflab.cli fetch-rate --label <urdb-label> --price-to-compare <PTC>
 in:* `src/tarifflab/urdb.py` (the client already exists and is untested against
 the live API).
 
-**2. Run `hc-sweep` against one real feeder model.** The whole repo is
-synthetic. A single OpenDSS or CYME feeder with real impedances would tell us
-whether the 8x median multiple survives contact with a utility model.
-*Finish line:* one real feeder's hosting-capacity-to-allowance ratio.
-*Start in:* `src/hcsweep/feeder.py`, replacing `build_feeder` with a model
-loader. The rest of the pipeline takes any pandapower net.
+**2. Run `hc-sweep` against a real utility feeder model you may publish
+results from.** Everything here is synthetic. EPRI's public test circuits are
+the next study in this repository; a feeder model beyond those, in OpenDSS,
+CYME or Synergi, with real impedances and real capacitor-bank controls, would
+test claims 1, 6 and 8 where they matter. *Finish line:* one feeder's
+end-sited and spread hosting capacity against the 15% allowance, and its
+light-load headroom. *Start in:* `src/hcsweep/feeder.py`, replacing
+`build_feeder` with a model loader; the rest of the pipeline takes any
+pandapower net.
 
-**3. Attack the three uncorroborated numbers.** The literature search found no
+**3. Attack the uncorroborated numbers.** The literature search found no
 independent confirmation for: the 22% median hosting-capacity loss from a
 unidirectional regulator (`hc-sweep`), the r = -0.91 signal-correlation
 predictor (`carbon-signal-atlas`), and the netting-period-over-export-price
@@ -35,38 +38,40 @@ ranking (`tariff-explorer`). Each is flagged in its `FINDINGS.md` as the claim
 to attack first. *Finish line:* a contradicting measurement, or a confirming
 one, in an issue.
 
+**4. Compare `hc-sweep`'s closed form with EPRI's.** Claim 8 derives an
+end-sited hosting capacity from light-load headroom and resistance at the point
+of interconnection. EPRI derived "shorthand equations" from similar inputs in
+report 3002005791, which was not available to review here. *Finish line:* a
+note saying whether the two agree, and where not. *Start in:*
+`src/hcsweep/headroom.py`.
+
 ## Scoped and unblocked
 
-**4. Add EIA-930 or ENTSO-E interchange to `carbon-signal-atlas`.** The largest
-caveat in that repo is that total generation is used as a load proxy and is
+**5. Add EIA-930 or ENTSO-E interchange to `carbon-signal-atlas`.** The largest
+caveat in that study is that total generation is used as a load proxy and is
 therefore net of interchange. Import-heavy regions have understated marginal
 factors. *Finish line:* marginal factors recomputed on net load for NL and DE.
 *Start in:* `src/gridsignal/ingest.py`.
 
-**5. Add switched capacitor banks to `hc-sweep`.** Mid-line regulators are
-modeled; cap banks are not, and they are the other common voltage-control
-device. *Finish line:* a `capbank.py` alongside `regulator.py` and a paired
-sweep. *Start in:* `src/hcsweep/regulator.py` as the template.
+**6. Several projects at once in `hc-sweep`.** Claim 8 sites one project at the
+feeder end; real queues hold several at different points, and the 15% screen
+counts their aggregate. *Finish line:* a sweep where two to four projects land
+at random trunk positions, scored against the aggregate allowance. *Start in:*
+`src/hcsweep/siting.py`, whose `der_buses` already takes an arbitrary bus list.
 
-**6. Add tiered-energy interaction with netting to `tariff-explorer`.** Tiers
-and ratchets are now priced (`src/tarifflab/tiers.py`) but are not yet wired
-into the regime comparison. Under monthly netting, PV pulls a customer down out
-of expensive top tiers, which is a real and under-reported component of solar
-bill savings. *Finish line:* a regime sweep on a tiered residential tariff.
-
-**7. Re-run `carbon-signal-atlas` under a constrained dispatch model.** Its
-+28.2% figure for PJM differs from an earlier constrained-MILP result of
-+10.5%; the difference is attributed to the dispatch model but has never been
-tested by swapping the model. *Finish line:* both dispatchers, same signal,
-same panel.
+**7. Substation line-drop compensation in `hc-sweep`.** The substation is
+modeled as a fixed setpoint. Line-drop compensation lowers it at light load,
+which adds the headroom claims 6 and 8 turn on. *Finish line:* the claim 8
+counterexample re-evaluated with a compensated setpoint. *Start in:*
+`src/hcsweep/feeder.py`.
 
 ## Ground rules
 
 Run `./verify_all.sh` before opening a PR: it builds a clean venv, installs all
-three repos, and runs every test and claim guard. If you change a number quoted
+three studies, and runs every test and claim guard. If you change a number quoted
 in a README, `tools/check_claims.py` will fail until you update both. That is
 deliberate.
 
-Claims are organized as numbered arguments in each repo's `FINDINGS.md`, with
+Claims are organized as numbered arguments in each study's `FINDINGS.md`, with
 scope conditions and a falsification criterion. If you break one, say which
 number.

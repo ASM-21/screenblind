@@ -54,6 +54,13 @@ jobs:
       - name: Every link resolves and every figure is shown
         run: python tools/check_links.py
 
+      - name: Bundle-level claims, licenses, citations and retired phrasings
+        # The root README restates figures from all three studies; each is
+        # recomputed here through the owning study's own guard.
+        run: |
+          python tools/check_bundle.py
+          python tools/check_bundle.py --self-test
+
       - name: Committed figures are exactly what the code produces
         # Every figure is regenerated from the committed results and compared
         # byte-for-byte with the committed PNG. This exists because a release
@@ -64,11 +71,10 @@ jobs:
           (cd hc-sweep && python tools/make_figures.py \
                        && python tools/make_voltvar_figures.py \
                        && python tools/make_regulator_figures.py \
-                       && python tools/make_capbank_figures.py)
+                       && python tools/make_capbank_figures.py \
+                       && python tools/make_siting_figures.py)
           (cd carbon-signal-atlas && PYTHONPATH=src python tools/make_figures.py)
           (cd tariff-explorer && PYTHONPATH=src python tools/make_figures.py)
-          # tariff-explorer gained 06_levers.png; regenerating it here keeps
-          # the freshness check honest for the newest figure too.
           git diff --exit-code --stat -- '*/figures/*.png' \
             || (echo "Figures in the repo do not match the code. Regenerate and commit."; exit 1)
 
