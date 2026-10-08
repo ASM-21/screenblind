@@ -10,7 +10,10 @@ the feeder could physically host a median of **8.03x** what the screen allows,
 and never less than **2.30x**. A directed search for the worst possible feeder
 got that down to **1.43x**. Mid-line voltage regulators and IEEE 1547 volt-var
 control never produced a feeder where the screen let through more than the
-feeder could take, judged by overvoltage and thermal limits.
+feeder could take, judged by overvoltage and thermal limits. Counting a
+regulator's own deviation limit, as utility hosting-capacity maps do, changes
+that for regulators: the screen fails on 11 of the 12 sampled feeders that need
+their regulator to serve peak load (FINDINGS claim 9).
 
 Two things did, by the same route. A fixed or time-clocked capacitor bank made
 the screen permissive on **6 of 82** feeders, every one left with under 0.8% of
@@ -32,7 +35,7 @@ what is and is not new:
 | The screen is conservative. EPRI (2013): one 12.47 kV feeder at ~4.7x. Sandia/EPRI: 16 feeders | The *distribution* across a controlled population, and a hunt for a counterexample that failed while generation was spread along the trunk |
 | Voltage usually binds before thermal limits (Reno et al., Sandia) | The fraction, about 91% voltage |
 | Regulators without reverse-power detection reduce hosting capacity | A magnitude, median 22%, which no published source corroborates |
-| Feeders with line regulators fell below the screen once voltage-deviation limits are counted (Rylander, Broderick, Reno et al. 2015) | No regulator counterexample under overvoltage and thermal limits alone: the difference is the criteria, not the physics |
+| Feeders with line regulators fell below the screen once voltage-deviation limits are counted (Rylander, Broderick, Reno et al. 2015) | The mechanism, in a pre-registered test: the regulator's own band does it, and almost only on feeders that need the regulator; under overvoltage and thermal limits alone, no regulator counterexample |
 | Hosting capacity depends on where generation connects (same study) | One end-sited project defeats the 15% screen while Fast Track's location-dependent screens (fault current, eligibility) let it through; a closed form says where |
 | Fixed capacitors cause overvoltage on sunny, low-load afternoons; the remedy is switched control (EPRI; Qamar et al. 2023) | That this can make the 15% screen **permissive**, confined to feeders the bank leaves with under 1% light-load headroom |
 | FERC set the supplemental-review screen at 100% of minimum load over utility objections that it was too permissive (Order No. 792) | That screen holds structurally without fixed capacitors, but with them fails on **16 of 82** feeders even read per line section: the utilities' concern, borne out where fixed banks exist |
@@ -84,6 +87,7 @@ python tools/check_claims.py   # recomputes every number in this README
 | Binding limit | voltage in about 91% of feeders, thermal in the rest |
 | Screen permissive with a fixed capacitor bank | 6 of 82 feeders, none with at least 1% light-load headroom |
 | Screen permissive for one project at the feeder end | none of 300 sampled feeders; one found by directed search, caught by the per-section reading |
+| Screen permissive counting regulator voltage deviation | 11 of 12 feeders that need their regulator; 3 of 48 that do not |
 
 With generation spread along the trunk and no fixed capacitor bank, no
 counterexample was found within the sampled ranges: not under random sampling,
@@ -98,7 +102,9 @@ describe, so they were [pre-registered](docs/PREREGISTRATION.md) and tested on
 fresh feeders; all three predictions held, one narrowly. The end-siting test
 was [pre-registered](docs/PREREGISTRATION-SITING.md) before any of its data
 existed; four of five predictions held, and the one that failed is reported
-with its reason. The scope conditions are stated once, at the top of
+with its reason. So was the voltage-deviation test
+([registration](docs/PREREGISTRATION-DEVIATION.md)); two of three held, and the
+miss is explained in the open as found after scoring. The scope conditions are stated once, at the top of
 [FINDINGS.md](FINDINGS.md).
 
 
@@ -125,6 +131,8 @@ python tools/run_siting.py --tag regulated --chunk 25   # claim 8, ~7 s per feed
 python tools/run_siting.py --tag explicit --chunk 25
 python tools/run_siting.py --hunt
 python tools/run_siting_explore.py              # exploratory parts of claim 8
+python tools/run_deviation.py --sample regulated  # claim 9, ~12 min each
+python tools/run_deviation.py --sample claim1
 python tools/check_claims.py
 ```
 
@@ -165,12 +173,14 @@ src/hcsweep/
   supplemental.py supplemental review's 100%-of-minimum-load screen, per feeder and per section
   siting.py     one project at the feeder end against Fast Track's full screen set
   headroom.py   light-load headroom at a point, and the closed form it implies (exploratory)
+  deviation.py  voltage-deviation criteria with regulating devices held, first-crossing search
 tools/          run_sweep.py, run_voltvar.py, run_regulator.py, run_capbank.py, run_supplemental.py,
-                run_siting.py, run_siting_explore.py, add_headroom.py,
+                run_siting.py, run_siting_explore.py, run_deviation.py, add_headroom.py,
                 make_*_figures.py, check_claims.py
 docs/           METHODS.md: full method narrative
                 PREREGISTRATION.md: predictions committed before the holdout, and outcome
                 PREREGISTRATION-SITING.md: predictions committed before the end-siting data, and outcome
+                PREREGISTRATION-DEVIATION.md: the same for the voltage-deviation criteria
 tests/          test suite; counts in ../MANIFEST.md
 figures/        every figure is regenerated by tools/, checked byte-for-byte in CI
 ```

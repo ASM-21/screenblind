@@ -11,10 +11,10 @@ head-weighted load distribution. DER spread along the trunk (claims 1-7) or
 sited as one project at the feeder end (claim 8). Synthetic feeders, not
 utility models. Hosting capacity evaluated at minimum daytime
 load, which is the binding condition for overvoltage. ANSI C84.1 Range A
-voltage limits, 100% conductor ampacity. Those two limits, steady-state
-overvoltage and thermal loading, are the only violations counted; some
-hosting-capacity methods also count voltage deviation and protection limits
-(claim 5). Reverse power flow is reported but
+voltage limits, 100% conductor ampacity. Claims 1-8 count those two limits,
+steady-state overvoltage and thermal loading; claim 9 adds the
+voltage-deviation limits utility hosting-capacity maps use. Protection limits
+are not counted anywhere. Reverse power flow is reported but
 excluded from the headline, since on a radial feeder it collapses to minimum
 daytime load and is a property of the load profile, not the feeder.
 
@@ -74,7 +74,8 @@ counterexample, judged by overvoltage and thermal limits.** *Rescoped in place
 after the literature search: a Sandia, EPRI and NREL study of 16 utility
 feeders, which also counts voltage deviation at regulators, found that every
 feeder below the screen had a line regulator (LITERATURE.md). The two results
-count different violations; this one says nothing about deviation limits.*
+count different violations; claim 9 adds the deviation limits and measures
+the difference.*
 Volt-var raises hosting capacity on voltage-limited feeders
 (median 1.485x) and slightly lowers it on thermally-limited ones (max 0.997x).
 A regulator rescues 20% of otherwise-infeasible feeders, all longer than
@@ -316,6 +317,62 @@ different points; laterals; load concentrated toward the feeder end, outside
 this box, which would weaken the per-section reading; substation line-drop
 compensation, which lowers the setpoint at light load and so adds headroom;
 the voltage-deviation criteria of claim 5's rescope.
+
+**Claim 9. Counted the way utility hosting-capacity maps count it, a
+regulator's own band makes the 15% screen permissive, and almost only on
+feeders that need the regulator.** *Pre-registered
+(docs/PREREGISTRATION-DEVIATION.md); one of three predictions failed,
+narrowly.*
+
+Claims 1-8 count steady-state overvoltage and thermal loading. Hosting-capacity
+maps built on EPRI's DRIVE method also count voltage deviation: the step a
+sudden change in output causes before any device responds, limited in New York
+to 3% at any primary node and to half the bandwidth at a regulator. Claim 5's
+60 regulated feeders and claim 1's 300 were scored again with those limits
+added, every regulating device held where it sat before the generation.
+
+| Prediction | Registered | Result | Verdict |
+|---|---|---|---|
+| P9. Share of the 60 regulated feeders where regulator deviation makes the screen permissive | 25% to 75% | 14 of 60 (23%) | **failed**, low |
+| P10. Claim 1's 300 feeders stay conservative under 3% primary deviation | all 300 | 300 of 300; floor 2.30x | held |
+| P11. The 48 that can do without a regulator, with it removed, stay conservative under primary deviation | all 48 | 48 of 48; floor 3.01x | held |
+
+- **Regulator deviation binds on every regulated feeder.** Half of a 1.25%
+  band allows a 0.625% step. The hosting capacity that permits is a median
+  19% of what overvoltage and thermal limits allow, and on 14 feeders it falls
+  below the 15% allowance, down to 0.47x.
+- **The failures are the feeders that need their regulator (exploratory).**
+  11 of the 12 feeders that cannot serve peak load within ANSI limits without
+  a regulator fall below the screen; 3 of the 48 that could do without one
+  do. That is the 2015 study's own explanation, "Line regulators are commonly
+  an indication that there are voltage regulation issues already on the
+  feeder," reproduced as a mechanism. It also explains why P9 missed low:
+  claim 5 put a regulator on every sampled feeder, including 48 that do not
+  need one, and utilities install regulators where they are needed. Twelve is
+  a small sample; read 11 of 12 as a strong pattern, not a rate.
+- **Primary deviation tightens the screen's margin without breaking it.** The
+  3% limit is tighter than overvoltage on 148 of claim 1's 300 feeders and
+  moves the median ratio to 6.60x, but the floor does not move: the
+  least-conservative feeder is overvoltage-limited either way.
+
+![Regulator deviation makes the screen permissive almost only where the feeder needs its regulator](figures/13_deviation.png)
+
+*Consequences, as registered.* P9 failed low, so this model does not reproduce
+a high failure rate among regulated feeders in general; it does reproduce the
+association the study reported, failures only where a regulator is present,
+and their concentration on feeders that need one. P10 and P11 held, so claim
+1 needs no qualifier for primary deviation.
+
+*Rests on:* claims 1 and 5; the New York Joint Utilities' thresholds; a
+snapshot criterion, which stands in for the tap-operation burden a
+quasi-static time-series study would count directly. *Reproduce:*
+`python tools/run_deviation.py --sample regulated`, then `--sample claim1`.
+*Prior art:* the association is Rylander, Broderick, Reno et al. (2015); the
+thresholds are DRIVE's as New York applies them (LITERATURE.md). *Falsified
+by:* a larger sample of feeders that need their regulator, inside the box,
+where regulator deviation leaves the screen conservative on most of them.
+*Not modeled:* regulator bands other than 1.25% (the limit scales with the
+band); several regulators; line-drop compensation; time delays; unbalance.
 
 ---
 

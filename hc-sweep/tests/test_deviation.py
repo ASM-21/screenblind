@@ -172,3 +172,62 @@ def test_deviation_registration_is_append_only():
     original = _git("show", f"{added[-1]}:hc-sweep/docs/PREREGISTRATION-DEVIATION.md").stdout
     assert (ROOT / "docs" / "PREREGISTRATION-DEVIATION.md").read_text().startswith(original)
 
+
+
+# --- Results: the registered verdicts, and rows reproduced from code ----------
+
+@pytest.fixture(scope="module")
+def dev():
+    return pd.read_csv(ROOT / "deviation_sweep.csv")
+
+
+def _ratio(reg):
+    return np.minimum(reg.bi_hosting_mw, reg.regulator_dev_mw) / reg.fast_track_mw
+
+
+def test_p9_failed_low_and_the_findings_say_so(dev):
+    reg = dev[dev["sample"] == "regulated"]
+    frac = (_ratio(reg) < 1).mean()
+    assert frac < 0.25
+    text = " ".join((ROOT / "FINDINGS.md").read_text().split())
+    assert "| 14 of 60 (23%) | **failed**, low |" in text
+
+
+def test_p10_primary_deviation_never_makes_claim_one_permissive(dev):
+    c1 = dev[dev["sample"] == "claim1"]
+    assert len(c1) == 300
+    assert (np.minimum(c1.c1_hosting_mw, c1.c1_primary_dev_mw) / c1.c1_fast_track_mw >= 1).all()
+
+
+def test_p11_without_the_regulator_nothing_fails(dev):
+    plain = dev[(dev["sample"] == "regulated") & dev.feasible_without_regulator.astype(bool)]
+    assert len(plain) == 48
+    assert (np.minimum(plain.plain_hosting_mw, plain.plain_primary_dev_mw) / plain.fast_track_mw >= 1).all()
+
+
+def test_failures_concentrate_where_the_regulator_is_needed(dev):
+    reg = dev[dev["sample"] == "regulated"]
+    needs = ~reg.feasible_without_regulator.astype(bool)
+    fail = _ratio(reg) < 1
+    assert (fail & needs).sum() / needs.sum() > 0.8
+    assert (fail & ~needs).sum() / (~needs).sum() < 0.1
+
+
+def _regulated_specs():
+    import importlib.util
+    import sys
+    spec = importlib.util.spec_from_file_location("run_deviation", ROOT / "tools" / "run_deviation.py")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["run_deviation"] = mod
+    spec.loader.exec_module(mod)
+    return mod.replay_regulated()
+
+
+def test_regulated_row_is_what_the_code_produces(dev):
+    """The most permissive regulated feeder, recomputed from its replayed spec."""
+    reg = dev[dev["sample"] == "regulated"]
+    row = reg.loc[_ratio(reg).idxmin()]
+    spec = dict((int(r.draw_index), s) for r, s in _regulated_specs())[int(row.draw_index)]
+    fresh = deviation_hosting(spec, float(row.bi_hosting_mw), Regulator())
+    assert fresh["regulator_dev_mw"] == pytest.approx(float(row.regulator_dev_mw), abs=1e-9)
+    assert fresh["primary_dev_mw"] == pytest.approx(float(row.reg_primary_dev_mw), abs=1e-9)

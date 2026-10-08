@@ -72,7 +72,8 @@ jobs:
                        && python tools/make_voltvar_figures.py \
                        && python tools/make_regulator_figures.py \
                        && python tools/make_capbank_figures.py \
-                       && python tools/make_siting_figures.py)
+                       && python tools/make_siting_figures.py \
+                       && python tools/make_deviation_figures.py)
           (cd carbon-signal-atlas && PYTHONPATH=src python tools/make_figures.py)
           (cd tariff-explorer && PYTHONPATH=src python tools/make_figures.py)
           git diff --exit-code --stat -- '*/figures/*.png' \

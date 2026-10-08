@@ -200,3 +200,23 @@ voltage (primary) level nearest the proposed point of change of ownership".
   substation measurement makes convenient. Claim 8's per-section result
   depends on the first reading.
 
+
+## Voltage-deviation criteria (added after FINDINGS claim 9 was measured)
+
+**What the search changed.** Little, which is itself the finding: claim 9 was
+designed from the literature, so the search after it looked for a measured
+rate to compare against and found none. The 2015 Sandia, EPRI and NREL report
+names the association ("Feeders that have hosting capacities lower than that
+determined from Screen M all have line regulators") and its explanation ("Line
+regulators are commonly an indication that there are voltage regulation issues
+already on the feeder"); claim 9 reproduces both as a mechanism, the second as
+an exploratory split found after scoring. Quasi-static time-series methods
+treat the same burden differently: Jain, Horowitz, Ding, Gensollen, Mather and
+Palmintier (NREL/PO-5D00-73304, ISGT 2019) track regulator operations as a
+count rather than a limit, so claim 9's snapshot criterion is a stand-in for
+what such a study measures directly.
+
+**What it did not settle.** No source found reports how often regulator
+deviation binds, or the split between feeders that need their regulator and
+feeders that do not. One targeted search is not a review.
+

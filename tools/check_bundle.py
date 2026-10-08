@@ -41,6 +41,7 @@ ROOT_CLAIMS = [
     ("worst case reached 1.4x", "hc-sweep", "hunt_min_ratio", "eq", 0.05),
     ("under 1% light-load voltage headroom", "hc-sweep", "cap_ce_headroom_max_pct", "lt", None),
     ("search found one at 0.68x", "hc-sweep", "site_hunt_min", "eq", 0.005),
+    ("fails on 11 of the 12 feeders that need", "hc-sweep", "dev_needs_fail", "eq", 0.5),
     ("in 11 of 13 grid regions", "carbon-signal-atlas", "n_worse", "eq", 0.5),
     ("(r = -0.40)", "carbon-signal-atlas", "corr_vs_clean_share", "eq", 0.005),
     ("(r = -0.91)", "carbon-signal-atlas", "corr_vs_signal_shape", "eq", 0.005),

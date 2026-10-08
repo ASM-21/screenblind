@@ -218,6 +218,30 @@ def compute() -> dict:
             out["site_section_hunt_min"] = float(sh.section_ratio.min())
             out["site_section_hunt_spread"] = float(sh.section_ratio.max() - sh.section_ratio.min())
             out["site_section_hunt_share_max"] = float(sh.tail_share.max())
+    # Voltage-deviation criteria (claim 9; docs/PREREGISTRATION-DEVIATION.md).
+    dev_path = ROOT / "deviation_sweep.csv"
+    if dev_path.exists():
+        from hcsweep.deviation import deviation_stats
+        dv = pd.read_csv(dev_path)
+        ds = deviation_stats(dv)
+        reg = dv[dv["sample"] == "regulated"]
+        rr = np.minimum(reg.bi_hosting_mw, reg.regulator_dev_mw) / reg.fast_track_mw
+        needs = ~reg.feasible_without_regulator.astype(bool)
+        c1 = dv[dv["sample"] == "claim1"]
+        c1r = np.minimum(c1.c1_hosting_mw, c1.c1_primary_dev_mw) / c1.c1_fast_track_mw
+        out.update(
+            dev_reg_n=ds["reg_n"], dev_p9=ds["reg_regdev_permissive"],
+            dev_p9_frac=ds["reg_regdev_permissive_frac"], dev_reg_min=ds["reg_regdev_ratio_min"],
+            dev_regdev_binds=ds["reg_regdev_binds"],
+            dev_share_median=float((reg.regulator_dev_mw / reg.bi_hosting_mw).median()),
+            dev_needs_n=int(needs.sum()), dev_needs_fail=int(((rr < 1) & needs).sum()),
+            dev_free_n=int((~needs).sum()), dev_free_fail=int(((rr < 1) & ~needs).sum()),
+            dev_p10_permissive=ds["c1_primary_permissive"], dev_p10_floor=ds["c1_primary_ratio_min"],
+            dev_p11_permissive=ds["plain_primary_permissive"], dev_p11_floor=ds["plain_primary_ratio_min"],
+            dev_plain_n=ds["plain_n"], dev_c1_binds=ds["c1_primary_binds"],
+            dev_c1_median=float(c1r.median()),
+            dev_c1_floor_unmoved=bool(abs(c1r.min() - (c1.c1_hosting_mw / c1.c1_fast_track_mw).min()) < 1e-12),
+        )
     # Sectionalizer arrangements tested against claim 7's own falsifier.
     sect_path = ROOT / "supplemental_sectionalizers.csv"
     if sect_path.exists():
@@ -270,10 +294,28 @@ CLAIMS: list[tuple[str, str, float | None, float]] = [
     ("median 22% of", "reg_locked_cost_pct", 1.0, 1.0),
     # end-of-feeder siting (claim 8)
     ("search, at **0.68x**, with", "site_hunt_min", 0.005, 1.0),
+    # voltage-deviation criteria (claim 9)
+    ("screen fails on 11 of the 12 sampled feeders", "dev_needs_fail", 0.5, 1.0),
+    ("| 11 of 12 feeders that need their regulator; 3 of 48", "dev_needs_fail", 0.5, 1.0),
+    ("regulator; 3 of 48 that do not |", "dev_free_fail", 0.5, 1.0),
 ]
 
 
 FINDINGS_CLAIMS = [
+    # claim 9, voltage-deviation criteria (pre-registered)
+    ("| 14 of 60 (23%) |", "dev_p9", 0.5, 1.0),
+    ("(23%) | **failed**", "dev_p9_frac", 0.5, 100.0),
+    ("floor 2.30x | held", "dev_p10_floor", 0.005, 1.0),
+    ("floor 3.01x | held", "dev_p11_floor", 0.005, 1.0),
+    ("a median 19% of what", "dev_share_median", 0.5, 100.0),
+    ("on 14 feeders it falls", "dev_p9", 0.5, 1.0),
+    ("down to 0.47x.", "dev_reg_min", 0.005, 1.0),
+    ("11 of the 12 feeders", "dev_needs_fail", 0.5, 1.0),
+    ("the 12 feeders that cannot", "dev_needs_n", 0.5, 1.0),
+    ("3 of the 48 that could", "dev_free_fail", 0.5, 1.0),
+    ("the 48 that could do without", "dev_free_n", 0.5, 1.0),
+    ("on 148 of claim 1's", "dev_c1_binds", 0.5, 1.0),
+    ("median ratio to 6.60x", "dev_c1_median", 0.005, 1.0),
     # claim 8, end-of-feeder siting (pre-registered) and its exploratory parts
     ("| 0.589 | held |", "site_p4", 0.0005, 1.0),
     ("floor 1.237x | held", "site_p5_floor", 0.0005, 1.0),
@@ -327,9 +369,9 @@ FINDINGS_CLAIMS = [
     ("had under 0.8% voltage headroom", "cap_ce_headroom_max_pct", 0.05, 1.0),
     ("| none | 82 | 6 |", "cap_scored", 0.5, 1.0),
     ("setpoints of 1.038 pu and above", "cap_ce_ltc_min", 0.0006, 1.0),
-    ("8.03x", "ratio_median", 0.01, 1.0),
-    ("2.30x", "ratio_min", 0.01, 1.0),
-    ("41.24x", "ratio_max", 0.01, 1.0),
+    ("ratio 8.03x, minimum", "ratio_median", 0.01, 1.0),
+    ("minimum 2.30x, maximum", "ratio_min", 0.01, 1.0),
+    ("maximum 41.24x", "ratio_max", 0.01, 1.0),
     ("1.43x, well", "hunt_min_ratio", 0.01, 1.0),
     ("1.43x, below", "hunt_min_ratio", 0.01, 1.0),
     ("~91%", "frac_voltage_bound", 1.0, 100.0),
@@ -371,6 +413,16 @@ PREREG_SITING_CLAIMS = [
     ("against 154 kW of", "site_hunt_hc_kw", 0.5, 1.0),
     ("(floor 1.45x at", "site_explicit_k2_floor", 0.005, 1.0),
     ("conservative, at 2.80x.", "site_binder_hosting", 0.005, 1.0),
+]
+
+
+PREREG_DEVIATION_CLAIMS = [
+    ("permissive on 14 of 60 regulated", "dev_p9", 0.5, 1.0),
+    ("feeders, 23%, under", "dev_p9_frac", 0.5, 100.0),
+    ("feeders conservative; floor 2.30x", "dev_p10_floor", 0.005, 1.0),
+    ("primary deviation; floor 3.01x", "dev_p11_floor", 0.005, 1.0),
+    ("What it does reproduce, found after scoring and so exploratory: 11 of the 12", "dev_needs_fail", 0.5, 1.0),
+    ("against 3 of the 48", "dev_free_fail", 0.5, 1.0),
 ]
 
 def check_document(path, claims, vals, label):
@@ -493,6 +545,13 @@ def check_siting_structure(vals: dict) -> list[str]:
         out.append("claim 8 says the per-section search bottomed out at the same value from every start")
     if vals.get("site_section_hunt_share_max", 1.0) > 0.5 + 1e-9:
         out.append("claim 8 says the end section never carries more than half the load")
+    if "dev_reg_n" in vals:
+        if vals["dev_regdev_binds"] != vals["dev_reg_n"]:
+            out.append("claim 9 says regulator deviation binds on every regulated feeder")
+        if not vals["dev_c1_floor_unmoved"]:
+            out.append("claim 9 says primary deviation does not move claim 1's floor")
+        if vals["dev_p10_permissive"] != 0 or vals["dev_p11_permissive"] != 0:
+            out.append("claim 9 says P10 and P11 held with no permissive feeder")
     if vals["site_end_permissive"] != 0:
         out.append("claim 8 says 300 of 300 sampled feeders stay conservative for an end project")
     return out
@@ -651,6 +710,10 @@ def main() -> int:
     if (ROOT / "docs" / "PREREGISTRATION.md").exists() and "ho_scored" in vals:
 
         failures += check_document(ROOT / "docs" / "PREREGISTRATION.md", PREREG_CLAIMS, vals, "PREREGISTRATION")
+
+    if (ROOT / "docs" / "PREREGISTRATION-DEVIATION.md").exists() and "dev_reg_n" in vals:
+        failures += check_document(ROOT / "docs" / "PREREGISTRATION-DEVIATION.md",
+                                   PREREG_DEVIATION_CLAIMS, vals, "PREREGISTRATION-DEVIATION")
 
     if (ROOT / "docs" / "PREREGISTRATION-SITING.md").exists() and "site_n" in vals:
         failures += check_document(ROOT / "docs" / "PREREGISTRATION-SITING.md",

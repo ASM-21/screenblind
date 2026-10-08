@@ -175,8 +175,8 @@ particular it does not cover:
   covered by claim 8; capacitor banks by claims 6-7; regulators and volt-var
   by claim 5)
 - volt-watt control
-- voltage-deviation and protection criteria; only steady-state overvoltage and
-  thermal loading are counted
+- protection criteria; claims 1-8 count steady-state overvoltage and thermal
+  loading, and claim 9 adds voltage deviation
 - unbalanced or single-phase laterals; everything here is balanced three-phase
 
 **58% of randomly drawn parameter combinations fail baseline feasibility** and
@@ -332,6 +332,34 @@ the reactive consumption of the full current over the whole line pulls it back
 down, so voltage peaks below 1.05 and never violates; spread generation sends
 less current through the far segments and keeps rising.
 
+## Voltage-deviation criteria (claim 9)
+
+Pre-registered in `docs/PREREGISTRATION-DEVIATION.md`, with the same
+discipline as claim 8: code, design and scoring committed first, data committed
+alone next, tests pinning the order, the code and the registration text.
+
+**What is measured.** The voltage step a sudden change in output causes before
+any regulating device responds, with the substation bus at its setpoint and
+the mid-line regulator at its pre-generation tap. Primary deviation is the
+largest step at any bus (limit 3%); regulator deviation is the step at the
+regulator's controlled bus (limit half of its 1.25% band, 0.625%). Thresholds
+are the New York Joint Utilities' DRIVE values.
+
+**How hosting capacity is found.** Not by bisection. `first_crossing` steps up
+from zero in 48 equal increments to the overvoltage and thermal hosting
+capacity, then bisects inside the first increment that crosses, so it returns
+the first violation by construction. A size that does not solve counts as a
+violation.
+
+**Two bugs caught before registration, by writing the tests first.** The
+scoring function filtered on `df.sample`, which in pandas is the frame's
+sampling method rather than the column of that name; it would have selected
+nothing. And the linear estimate the predictions were reasoned from ran 18%
+low on a hand-built feeder; the registration states that, and why (discrete
+bus positions, the regulator's tap ratio, and the reduction in line losses as
+generation offsets load the feeder is still carrying).
+
+
 
 ## Next
 
@@ -339,11 +367,10 @@ less current through the far segments and keeps rising.
   real utility feeders, ship with OpenDSS under a BSD license, and carry
   regulators and capacitor banks, several fixed. Running claims 1, 6 and 8 on
   them is the first test of this repo outside its synthetic parameter box.
-- **Voltage-deviation criteria.** The literature search (claim 5's rescope)
-  found that a Sandia, EPRI and NREL study counted regulator voltage deviation
-  and saw every feeder below the screen carry a line regulator. Adding that
-  criterion here, at the 50%-of-bandwidth level New York's utilities use,
-  would test whether this model reproduces that finding. It should be
-  pre-registered: the literature already predicts the answer.
+- **Regulators placed where they are needed.** Claim 9's sharpest result,
+  11 of 12 feeders that need their regulator falling below the screen, rests
+  on twelve feeders and was found after scoring. A sample built the way
+  utilities build feeders, a regulator only where peak-load voltage requires
+  one, would test it properly, and should be pre-registered.
 - Volt-var under var priority (curtailing real power for vars), and a proper
   diagnosis of the two volt-var cases that needed damping to converge.

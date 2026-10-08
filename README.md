@@ -15,7 +15,7 @@ claim was wrong."
 
 | Study | Question | Verdict |
 |---|---|---|
-| [`hc-sweep`](hc-sweep/) | Does the SGIP Fast Track 15% screen block generation a feeder could host? | Conservative in every sampled feeder; **defeated only where light-load voltage headroom is thin** |
+| [`hc-sweep`](hc-sweep/) | Does the SGIP Fast Track 15% screen block generation a feeder could host? | Conservative in every sampled feeder; **defeated where light-load voltage headroom is thin, or by a regulator's own band** |
 | [`carbon-signal-atlas`](carbon-signal-atlas/) | Does shifting load on a published carbon signal cut emissions? | Claim **falsified** as a universal: it backfires in most regions, not all |
 | [`tariff-explorer`](tariff-explorer/) | How much of solar's bill value is the panels vs the tariff? | Mostly the **tariff**: $772/yr on identical hardware |
 
@@ -33,21 +33,23 @@ claim was wrong."
 
 ## The sharpest result from each
 
-**hc-sweep.** Across 300 randomly sampled feeders the screen was conservative in
-every one, by a median of 8x and never less than 2.3x; a directed search for the
-worst case reached 1.4x. Mid-line voltage regulators and IEEE 1547 volt-var
-control did not change that, judged by overvoltage and thermal limits. Two
-things did, and both work by consuming voltage headroom the screen never looks
-at: a fixed capacitor bank, on feeders it leaves with under 1% light-load
-voltage headroom, and a single project at the far end of a feeder whose
-substation runs at the top of the voltage band, where a pre-registered search
-found one at 0.68x that none of Fast Track's other screens catch. The screen
-larger projects face next, supplemental review's 100%-of-minimum-load test,
-holds without fixed banks and is markedly more fragile with them: the concern
-utilities raised when FERC adopted it in 2013. Along the way, two pandapower
-parameters (`s_sc_max_mva`, and a transformer's `tap_changer_type`) turned out
-to be silently ignored by the power flow, so a model can appear to vary source
-strength or tap position while varying nothing at all.
+**hc-sweep.** Across 300 randomly sampled feeders the screen was conservative
+in every one, by a median of 8x and never less than 2.3x; a directed search for
+the worst case reached 1.4x. Mid-line voltage regulators and IEEE 1547 volt-var
+control did not change that, judged by overvoltage and thermal limits; counted
+the way utility hosting-capacity maps count it, a regulator's own deviation
+limit does, and the screen fails on 11 of the 12 feeders that need their
+regulator. Two more things defeat it, both by consuming voltage headroom the
+screen never looks at: a fixed capacitor bank, on feeders it leaves with under
+1% light-load voltage headroom, and a single project at the far end of a feeder
+whose substation runs at the top of the voltage band, where a pre-registered
+search found one at 0.68x that none of Fast Track's other screens catch. The
+screen larger projects face next, supplemental review's 100%-of-minimum-load
+test, holds without fixed banks and is markedly more fragile with them: the
+concern utilities raised when FERC adopted it in 2013. Along the way, two
+pandapower parameters (`s_sc_max_mva`, and a transformer's `tap_changer_type`)
+turned out to be silently ignored by the power flow, so a model can appear to
+vary source strength or tap position while varying nothing at all.
 
 **carbon-signal-atlas.** Scheduling a battery on a grid's published *average*
 carbon intensity raises marginal emissions in 11 of 13 grid regions.
