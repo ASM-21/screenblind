@@ -248,6 +248,23 @@ def compute() -> dict:
             dev_c1_median=float(c1r.median()),
             dev_c1_floor_unmoved=bool(abs(c1r.min() - (c1.c1_hosting_mw / c1.c1_fast_track_mw).min()) < 1e-12),
         )
+    # The bisection audit (docs/METHODS.md), read from its own outputs.
+    audit_files = sorted(ROOT.glob("audit_*.csv"))
+    audit_files = [f for f in audit_files if f.name != "audit_corrections.csv"]
+    if audit_files:
+        frames = {f.stem.removeprefix("audit_"): pd.read_csv(f) for f in audit_files}
+        corr = ROOT / "audit_corrections.csv"
+        cl = pd.read_csv(corr) if corr.exists() else pd.DataFrame(columns=["file", "tag", "draw_index", "config", "column", "old", "new"])
+        hc_rows = cl[cl.column.astype(str).str.startswith("hc_")]
+        out.update(
+            audit_n=int(sum(len(f) for f in frames.values())),
+            audit_skipped=int(sum(f.skipped_violation.astype(bool).sum() for f in frames.values())),
+            audit_mismatch=int(sum(f.replica_mismatch.astype(bool).sum() for f in frames.values())),
+            audit_targets={k: len(v) for k, v in frames.items()},
+            audit_corrected=int(len(hc_rows[["file", "tag", "draw_index", "config"]].drop_duplicates())),
+            audit_corr_old=float(hc_rows.old.astype(float).iloc[0]) if len(hc_rows) else float("nan"),
+            audit_corr_new=float(hc_rows.new.astype(float).iloc[0]) if len(hc_rows) else float("nan"),
+        )
     # Sectionalizer arrangements tested against claim 7's own falsifier.
     sect_path = ROOT / "supplemental_sectionalizers.csv"
     if sect_path.exists():
@@ -300,6 +317,11 @@ CLAIMS: list[tuple[str, str, float | None, float]] = [
     ("median 22% of", "reg_locked_cost_pct", 1.0, 1.0),
     # end-of-feeder siting (claim 8)
     ("search, at **0.68x**, with", "site_hunt_min", 0.005, 1.0),
+    # the bisection audit
+    ("audit covered 1,640 stored results", "audit_n", 0.5, 1.0),
+    ("found one of 1,640 that skipped", "audit_n", 0.5, 1.0),
+    ("Bisection stored 13.41 MW, thermal-limited; voltage", "audit_corr_old", 0.005, 1.0),
+    ("at 6.65 MW. No prediction", "audit_corr_new", 0.005, 1.0),
     # voltage-deviation criteria (claim 9)
     ("screen fails on 11 of the 12 sampled feeders", "dev_needs_fail", 0.5, 1.0),
     ("| 11 of 12 feeders that need their regulator; 3 of 48", "dev_needs_fail", 0.5, 1.0),
@@ -419,6 +441,8 @@ PREREG_SITING_CLAIMS = [
     ("against 154 kW of", "site_hunt_hc_kw", 0.5, 1.0),
     ("(floor 1.45x at", "site_explicit_k2_floor", 0.005, 1.0),
     ("conservative, at 2.80x.", "site_binder_hosting", 0.005, 1.0),
+    ("Bisection stored 13.41 MW, thermal-limited; voltage", "audit_corr_old", 0.005, 1.0),
+    ("pu at 6.65 MW. The", "audit_corr_new", 0.005, 1.0),
 ]
 
 
@@ -551,6 +575,12 @@ def check_siting_structure(vals: dict) -> list[str]:
         out.append("claim 8 says the per-section search bottomed out at the same value from every start")
     if vals.get("site_section_hunt_share_max", 1.0) > 0.5 + 1e-9:
         out.append("claim 8 says the end section never carries more than half the load")
+    if "audit_n" in vals:
+        if vals["audit_corrected"] != 1:
+            out.append(f"the docs say the audit corrected one result; the log has {vals['audit_corrected']}")
+        if vals["audit_skipped"] != 0 or vals["audit_mismatch"] != 0:
+            out.append(f"the audit files show {vals['audit_skipped']} skipped violations and "
+                       f"{vals['audit_mismatch']} replica mismatches; the docs say none remain")
     if "dev_reg_n" in vals:
         if vals["dev_regdev_binds"] != vals["dev_reg_n"]:
             out.append("claim 9 says regulator deviation binds on every regulated feeder")
@@ -639,8 +669,8 @@ def main() -> int:
             if str(actual) not in quoted:
                 failures.append(f"{key}: README says {quoted!r}, code says {actual!r}")
             continue
-        nums = re.findall(r"-?\d+\.?\d*", quoted)
-        claimed = float(nums[0])
+        # Same parser as FINDINGS: thousands separators belong to the number.
+        claimed = float(re.findall(r"-?\d[\d,]*\.?\d*", quoted)[0].replace(",", ""))
         if abs(claimed - float(actual) * scale) > tol:
             failures.append(
                 f"{key}: README says {claimed}, code says {float(actual) * scale:.4f}"

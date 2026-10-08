@@ -360,6 +360,55 @@ bus positions, the regulator's tap ratio, and the reduction in line losses as
 generation offsets load the feeder is still carrying).
 
 
+## Auditing the bisection
+
+Every hosting capacity in claims 1-8 was found by bisection, which assumes
+that once a project size violates a limit, every larger size does too. Voltage
+does not always behave that way. On a line with high X/R, concentrated
+injection raises voltage at first and then, as the line's reactive consumption
+grows with the square of the current, pulls it back down (claim 8 found this
+first, as end-sited projects that bind thermally); a capacitor bank that trips
+on its own bus, or a regulator stepping its taps, makes the path saw-toothed.
+If voltage crosses 1.05 pu at a moderate size and falls back under it at a
+larger one, bisection can land on the larger size. That overstates hosting
+capacity, the unsafe direction for a study of whether a screen is
+conservative, and a real project passes through every output from zero to
+nameplate in a day, so the first violation is what counts.
+
+**The audit.** `tools/audit_bisection.py` re-walks every stored result. For
+each, it evaluates 24 evenly spaced sizes from zero to the reported hosting
+capacity, asking both the module's own pass/fail evaluator and its own solve
+routine, and requires the two to agree; then it refines around the highest
+voltage found with a golden-section search, to catch a violation narrower than
+the grid. Thermal loading needs no scan: it is convex in injection, so its
+maximum on the path is at an endpoint, and the bisection already checked both.
+
+**What it found.** The audit covered 1,640 stored results: claims 1-3 (300),
+claim 8 and its directed search (603), claims 6-7 (437), and claim 5's
+volt-var (180) and regulator (120) sweeps. One skipped a violation:
+explicit-source feeder 214 with its generation shared by the last two buses,
+claim 8's tail-quarter placement. Bisection stored 13.41 MW, thermal-limited;
+voltage first crosses 1.05 pu at 6.65 MW. No prediction or quoted figure used
+it. Every capacitor-bank result passed, including all voltage-controlled
+banks, where switching made a saw-toothed path most likely, and so did every
+regulator result.
+
+**The fix is in the method, not the number.** Every search now ends with
+`hosting.first_violation`, which scans the path below the bisected answer and,
+if a smaller size fails, bisects inside the first failing step instead. On
+every result the audit passed, it returns the same value to the last digit,
+which tests check. `tools/apply_audit.py` regenerated the flagged result with
+the fixed code, patching only its two cells and logging the change in
+`audit_corrections.csv`, and a second audit pass found nothing.
+`tools/apply_audit.py --check` runs in CI, so a result that skips a violation
+cannot be committed. The scan's extra evaluations are paid for by memoizing
+`build_feeder`, which now hands each caller a deep copy of a cached network,
+about ten times cheaper than building one.
+
+Claim 9 needed no audit: its deviation searches step up from zero and stop at
+the first crossing, so they cannot skip one.
+
+
 
 ## Next
 

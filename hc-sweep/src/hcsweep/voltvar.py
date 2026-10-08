@@ -169,19 +169,26 @@ def hosting_capacity_vv(
         load_scale = spec.min_daytime_load_frac
     hi = max(20.0 * spec.peak_load_mw, 5.0)
 
-    ok_hi, binding_hi = _feasible(spec, hi, vv, load_scale, vm_limit, thermal_limit)
+    from .hosting import first_violation
+
+    def ok(p):
+        return _feasible(spec, p, vv, load_scale, vm_limit, thermal_limit)
+
+    ok_hi, binding_hi = ok(hi)
     if ok_hi:
-        return HostingResult(spec.summary(), hi, "none",
+        lo, top, binding = first_violation(ok, hi, hi, "none", tol_mw)
+        return HostingResult(spec.summary(), lo, binding,
                              fast_track_limit(spec), reverse_power_limit(spec))
 
     lo, binding = 0.0, binding_hi
     while hi - lo > tol_mw:
         mid = 0.5 * (lo + hi)
-        ok, why = _feasible(spec, mid, vv, load_scale, vm_limit, thermal_limit)
-        if ok:
+        good, why = ok(mid)
+        if good:
             lo = mid
         else:
             hi, binding = mid, why
+    lo, hi, binding = first_violation(ok, lo, hi, binding, tol_mw)
 
     return HostingResult(
         spec.summary(), lo, binding, fast_track_limit(spec), reverse_power_limit(spec)

@@ -298,8 +298,8 @@ anywhere at 5-15 kV, 3 MW near the substation on a mainline).
 
 ![Exploratory: the rise a 15% project causes against the headroom it has sorts every case, and the closed form errs low](figures/12_siting_headroom.png)
 
-*Rests on:* claims 1-2, and the same bisection, limits and minimum-load
-condition as claim 1. *Reproduce:*
+*Rests on:* claims 1-2, and the same search, limits and minimum-load
+condition as claim 1, audited for skipped violations. *Reproduce:*
 `python tools/run_siting.py --tag regulated --chunk 25`, the same with
 `--tag explicit`, then `--hunt`; exploratory parts with
 `python tools/run_siting_explore.py` and its `--neighborhood` and
@@ -379,6 +379,9 @@ band); several regulators; line-drop compensation; time delays; unbalance.
 ## Provenance
 
 Every number above is recomputed from the results CSVs by
-`tools/check_claims.py`, which fails the build on drift. Results files,
+`tools/check_claims.py`, which fails the build on drift. Every stored hosting
+capacity was re-walked from zero output for a violation the bisection skipped
+(`tools/audit_bisection.py`); the one found was corrected by fixing the method,
+and CI fails if any stored result still skips one (docs/METHODS.md). Results files,
 commit and environment are recorded in the repo; `verify_all.sh` at the bundle
 root reruns everything from a clean venv.

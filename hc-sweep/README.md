@@ -107,6 +107,14 @@ with its reason. So was the voltage-deviation test
 miss is explained in the open as found after scoring. The scope conditions are stated once, at the top of
 [FINDINGS.md](FINDINGS.md).
 
+**Every hosting capacity here was audited for a trap in its own method.**
+Bisection assumes that once a project size violates a limit, every larger size
+does too, and voltage does not always behave that way.
+`tools/audit_bisection.py` re-walked every stored result from zero output to
+its reported size and found one of 1,640 that skipped a violation. The searches
+now return the first violation by construction, and the flagged result was
+regenerated with the fixed code (docs/METHODS.md).
+
 
 ## Read further
 
@@ -133,6 +141,8 @@ python tools/run_siting.py --hunt
 python tools/run_siting_explore.py              # exploratory parts of claim 8
 python tools/run_deviation.py --sample regulated  # claim 9, ~12 min each
 python tools/run_deviation.py --sample claim1
+python tools/audit_bisection.py --target sweep  # also siting, hunt, capbank, voltvar, regulator
+python tools/apply_audit.py --check             # fails if any stored result skips a violation
 python tools/check_claims.py
 ```
 
@@ -176,6 +186,7 @@ src/hcsweep/
   deviation.py  voltage-deviation criteria with regulating devices held, first-crossing search
 tools/          run_sweep.py, run_voltvar.py, run_regulator.py, run_capbank.py, run_supplemental.py,
                 run_siting.py, run_siting_explore.py, run_deviation.py, add_headroom.py,
+                audit_bisection.py, apply_audit.py,
                 make_*_figures.py, check_claims.py
 docs/           METHODS.md: full method narrative
                 PREREGISTRATION.md: predictions committed before the holdout, and outcome

@@ -33,6 +33,9 @@ jobs:
         run: |
           python -m pytest -q
           python tools/check_claims.py
+          # Every stored hosting capacity was re-walked for a violation its
+          # bisection skipped; a result that still skips one cannot land.
+          python tools/apply_audit.py --check
 
       - name: carbon-signal-atlas tests and claim guard
         working-directory: carbon-signal-atlas

@@ -41,6 +41,12 @@ for repo in "${REPOS[@]}"; do
     ( cd "$ROOT/$repo" && "$PY" "$guard" 2>&1 | grep -v numba ) \
       || FAILED+=("$repo:claims")
   fi
+  audit="$ROOT/$repo/tools/apply_audit.py"
+  if [ -f "$audit" ]; then
+    echo "==> $repo: no stored result skips a violation"
+    ( cd "$ROOT/$repo" && "$PY" "$audit" --check 2>&1 | grep -v numba ) \
+      || FAILED+=("$repo:audit")
+  fi
 done
 
 echo

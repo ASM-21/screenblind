@@ -264,21 +264,25 @@ def hosting_capacity_regulated(
     if reg.mode == "locked" and locked_tap is None:
         return {"hosting_mw": float("nan"), "binding": "pre-der-solve-failed"}
 
+    from .hosting import first_violation
+
+    def ok(p):
+        return evaluate_with_regulator(spec, reg, p, load_scale, locked_tap)
+
     hi = max(20.0 * spec.peak_load_mw, 5.0)
-    ok_hi, binding = evaluate_with_regulator(
-        spec, reg, hi, load_scale, locked_tap
-    )
+    ok_hi, binding = ok(hi)
     if ok_hi:
         lo = hi
     else:
         lo = 0.0
         while hi - lo > tol_mw:
             mid = 0.5 * (lo + hi)
-            ok, why = evaluate_with_regulator(spec, reg, mid, load_scale, locked_tap)
-            if ok:
+            good, why = ok(mid)
+            if good:
                 lo = mid
             else:
                 hi, binding = mid, why
+    lo, hi, binding = first_violation(ok, lo, hi, binding, tol_mw)
 
     ft = fast_track_limit(spec)
     row = dict(spec.summary())

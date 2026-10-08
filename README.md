@@ -123,7 +123,11 @@ deliberately broken document, to prove it can actually fail.
 in the README.** Several nearly produced false findings: a regulator lock point
 that would have manufactured a counterexample, an inverter sizing assumption
 that silently sets a volt-var benefit to exactly zero, a demand-charge
-calculation that would have inverted a storage conclusion.
+calculation that would have inverted a storage conclusion. The numerical
+method gets the same treatment: every hosting capacity in `hc-sweep` comes
+from bisection, which can skip a violation when voltage is not monotonic in
+project size, so an audit re-walked all 1,640 stored results from zero output.
+It found one, and the searches now return the first violation by construction.
 
 ## Provenance and limits
 

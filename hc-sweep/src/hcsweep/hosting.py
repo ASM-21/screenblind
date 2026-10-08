@@ -67,6 +67,45 @@ class HostingResult:
         return d
 
 
+# Bisection finds *a* boundary between a feasible and an infeasible size. When
+# voltage is not monotonic in size (a high-X/R line under concentrated
+# injection, or a switching device), that boundary can sit above an earlier
+# violation, and bisection then reports a size the feeder cannot pass through
+# on its way up. A real project passes through every output from zero to
+# nameplate in a day, so hosting capacity is the first violation. Every search
+# in this package therefore scans the path below its bisected answer and, if a
+# smaller size fails, bisects inside the first failing step instead.
+# tools/audit_bisection.py found the case this exists for.
+PATH_SCAN_STEPS = 24
+
+
+def first_violation(ok, lo: float, hi: float, binding: str, tol: float,
+                    steps: int = PATH_SCAN_STEPS) -> tuple[float, float, str]:
+    """Move a bisected answer down to the first violation on the path to it.
+
+    `ok(p)` returns (feasible, reason). `lo` is the bisected answer, known
+    feasible; sizes in (0, lo) are scanned on an even grid. Returns the
+    (lo, hi, binding) of the first violation found, or the inputs unchanged.
+    """
+    if not lo > 0:
+        return lo, hi, binding
+    prev = 0.0
+    for p in np.linspace(lo / steps, lo, steps)[:-1]:
+        good, why = ok(float(p))
+        if not good:
+            a, b, bind = prev, float(p), why
+            while b - a > tol:
+                mid = 0.5 * (a + b)
+                g, w = ok(mid)
+                if g:
+                    a = mid
+                else:
+                    b, bind = mid, w
+            return a, b, bind
+        prev = float(p)
+    return lo, hi, binding
+
+
 def fast_track_limit(spec: FeederSpec) -> float:
     return FAST_TRACK_FRACTION * spec.peak_load_mw
 
@@ -109,7 +148,8 @@ def hosting_capacity(
     tol_mw: float = 0.01,
     max_mw: float | None = None,
 ) -> HostingResult:
-    """Bisect for the largest feasible DER injection.
+    """The largest DER injection reachable without a violation: bisection,
+    then a scan of the path below it for an earlier one (`first_violation`).
 
     Evaluated at minimum daytime load by default, which is the binding
     condition for overvoltage: DER output peaks when load is lowest.
@@ -123,21 +163,24 @@ def hosting_capacity(
         return HostingResult(spec.summary(), 0.0, "infeasible-at-zero",
                              fast_track_limit(spec), reverse_power_limit(spec))
 
-    ok_hi, binding_hi = _evaluate(
-        spec, hi, load_scale, der_buses, vm_limit, thermal_limit
-    )
+    def ok(p):
+        return _evaluate(spec, p, load_scale, der_buses, vm_limit, thermal_limit)
+
+    ok_hi, binding_hi = ok(hi)
     if ok_hi:
-        return HostingResult(spec.summary(), hi, "none",
+        lo, top, binding = first_violation(ok, hi, hi, "none", tol_mw)
+        return HostingResult(spec.summary(), lo, binding,
                              fast_track_limit(spec), reverse_power_limit(spec))
 
     lo, binding = 0.0, binding_hi
     while hi - lo > tol_mw:
         mid = 0.5 * (lo + hi)
-        ok, why = _evaluate(spec, mid, load_scale, der_buses, vm_limit, thermal_limit)
-        if ok:
+        good, why = ok(mid)
+        if good:
             lo = mid
         else:
             hi, binding = mid, why
+    lo, hi, binding = first_violation(ok, lo, hi, binding, tol_mw)
 
     return HostingResult(
         spec.summary(), lo, binding, fast_track_limit(spec), reverse_power_limit(spec)

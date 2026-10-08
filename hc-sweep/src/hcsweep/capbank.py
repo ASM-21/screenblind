@@ -149,19 +149,25 @@ def hosting_capacity_capbank(
                    binding="misapplied-bank", misapplied=True)
         return row
 
+    from .hosting import first_violation
+
+    def ok(p):
+        return evaluate_with_capbank(spec, bank, p, load_scale)
+
     hi = max(20.0 * spec.peak_load_mw, 5.0)
-    ok_hi, binding = evaluate_with_capbank(spec, bank, hi, load_scale)
+    ok_hi, binding = ok(hi)
     if ok_hi:
         lo = hi
     else:
         lo = 0.0
         while hi - lo > tol_mw:
             mid = 0.5 * (lo + hi)
-            ok, why = evaluate_with_capbank(spec, bank, mid, load_scale)
-            if ok:
+            good, why = ok(mid)
+            if good:
                 lo = mid
             else:
                 hi, binding = mid, why
+    lo, hi, binding = first_violation(ok, lo, hi, binding, tol_mw)
     row.update(hosting_mw=lo, ratio=lo / ft if ft > 0 else float("nan"),
                binding=binding if lo < hi else "none", misapplied=False)
     return row

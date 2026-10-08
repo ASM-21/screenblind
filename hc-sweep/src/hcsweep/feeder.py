@@ -22,6 +22,8 @@ strong source feeding a long rural run).
 
 from __future__ import annotations
 
+import copy
+import functools
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -120,6 +122,23 @@ class FeederSpec:
 
 
 def build_feeder(spec: FeederSpec, load_scale: float = 1.0):
+    """Construct a pandapower radial feeder from a spec.
+
+    Memoized: building a network costs about ten times copying one, and
+    hosting-capacity searches build the same feeder dozens of times. Each call
+    returns a deep copy of a network that is never itself solved or mutated, so
+    callers may modify what they get freely, exactly as before.
+    """
+    net, buses = _build_feeder_cached(spec, float(load_scale))
+    return copy.deepcopy(net), list(buses)
+
+
+@functools.lru_cache(maxsize=256)
+def _build_feeder_cached(spec: FeederSpec, load_scale: float):
+    return _build_feeder_uncached(spec, load_scale)
+
+
+def _build_feeder_uncached(spec: FeederSpec, load_scale: float = 1.0):
     """Construct a pandapower radial feeder from a spec.
 
     `load_scale` scales every load, so the same topology can be evaluated at

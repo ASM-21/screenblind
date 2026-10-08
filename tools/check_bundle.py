@@ -42,6 +42,7 @@ ROOT_CLAIMS = [
     ("under 1% light-load voltage headroom", "hc-sweep", "cap_ce_headroom_max_pct", "lt", None),
     ("search found one at 0.68x", "hc-sweep", "site_hunt_min", "eq", 0.005),
     ("fails on 11 of the 12 feeders that need", "hc-sweep", "dev_needs_fail", "eq", 0.5),
+    ("re-walked all 1,640 stored results", "hc-sweep", "audit_n", "eq", 0.5),
     ("in 11 of 13 grid regions", "carbon-signal-atlas", "n_worse", "eq", 0.5),
     ("(r = -0.40)", "carbon-signal-atlas", "corr_vs_clean_share", "eq", 0.005),
     ("(r = -0.91)", "carbon-signal-atlas", "corr_vs_signal_shape", "eq", 0.005),
@@ -104,8 +105,14 @@ def check_licenses() -> list[str]:
         if not lic.exists() or "Apache License" not in lic.read_text()[:200]:
             out.append(f"{lic.relative_to(ROOT)} is missing or not Apache-2.0")
     for s in STUDIES:
-        if 'license = "Apache-2.0"' not in (ROOT / s / "pyproject.toml").read_text():
+        py = (ROOT / s / "pyproject.toml").read_text()
+        if 'license = "Apache-2.0"' not in py:
             out.append(f"{s}/pyproject.toml does not declare Apache-2.0")
+        # The package and its citation must name the same version.
+        pv = re.search(r'^version = "([^"]+)"', py, re.M)
+        cv = re.search(r'^version: "([^"]+)"', (ROOT / s / "CITATION.cff").read_text(), re.M)
+        if not pv or not cv or pv.group(1) != cv.group(1):
+            out.append(f"{s}: pyproject version {pv and pv.group(1)} != CITATION version {cv and cv.group(1)}")
     for path in documents():
         for ln in path.read_text().splitlines():
             if OTHER_LICENSES.search(ln):
@@ -152,7 +159,10 @@ def check_retired() -> list[str]:
 def self_test() -> list[str]:
     """Each check must be able to fail. Feed it broken text and require it to."""
     values = {s: study_values(s) for s in STUDIES}
-    good = (ROOT / "README.md").read_text()
+    # Mutate whitespace-normalised text, which is what every check reads: a
+    # substitution on raw text silently misses a phrase that wraps across a
+    # line break, and the self-test would then pass without testing anything.
+    good = " ".join((ROOT / "README.md").read_text().split())
     out = []
     if check_root_readme(good, values):
         out.append("self-test: the committed README should pass")
@@ -163,6 +173,9 @@ def self_test() -> list[str]:
         "a duplicated quote": good + "\nAgain: (r = -0.40).\n",
     }
     for name, text in cases.items():
+        if text == good:
+            out.append(f"self-test: the {name} case did not change the text; its anchor is stale")
+            continue
         if not check_root_readme(text, values):
             out.append(f"self-test: {name} was not caught")
     if not retired_hits(good + " across 13 balancing authorities"):

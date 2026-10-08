@@ -128,3 +128,17 @@ conservative, at 2.80x.
 **Consequences applied, as registered.** P6 held, so claim 2's "never below 1"
 is scoped to generation spread along the trunk wherever it is quoted. P5 held,
 so claim 1's floor stands without a placement qualifier.
+
+## Correction (added after the bisection audit; everything above is unchanged)
+
+An audit of every bisected hosting capacity in the repository
+(`tools/audit_bisection.py`, docs/METHODS.md) found one result in this test's
+data that skipped a violation: explicit-source feeder 214, generation shared by
+the last quarter of load buses. Bisection stored 13.41 MW, thermal-limited;
+voltage first crosses 1.05 pu at 6.65 MW. The search routines now return the
+first violation, and that one row of `siting_sweep.csv` was regenerated with
+the fixed code, two cells changed, logged in `audit_corrections.csv`. No
+prediction above uses tail-quarter hosting capacity, so P4-P8 and every number
+in the outcome are unchanged; a test checks that the rest of the file is
+reproduced exactly.
+

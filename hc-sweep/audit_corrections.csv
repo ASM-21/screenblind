@@ -1,0 +1,3 @@
+file,tag,draw_index,config,column,old,new
+siting_sweep.csv,explicit,214,tail_quarter,hc_tail_quarter_mw,13.40687523250642,6.651067009876231
+siting_sweep.csv,explicit,214,tail_quarter,binding_tail_quarter,thermal,voltage

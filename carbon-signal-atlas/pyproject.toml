@@ -1,6 +1,6 @@
 [project]
 name = "gridsignal"
-version = "0.1.0"
+version = "1.0.0"
 description = "Does average-vs-marginal carbon signal choice invert emissions savings? Tested across 13 grid regions."
 keywords = ["carbon-aware", "marginal-emissions", "grid", "demand-response", "electricity", "energy", "carbonpcast", "load-shifting", "reproducibility"]
 license = "Apache-2.0"
