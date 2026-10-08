@@ -1,0 +1,5 @@
+start,section_ratio,feeder_ratio,tail_share,spec_length_km,spec_sc_mva,spec_peak_load_mw,spec_r_ohm_per_km,spec_x_ohm_per_km,spec_max_i_ka,spec_min_daytime_load_frac,spec_ltc_setpoint_pu,spec_taper,spec_n_buses
+0,1.7578125,0.87890625,0.5,22.0,50.0,1.5,0.34,0.28,0.2,0.2,1.05,0.0,15
+1,1.7578125,0.87890625,0.5,22.0,50.0,1.5,0.34,0.28,0.2,0.2,1.05,0.0,15
+2,1.7578125,0.87890625,0.5,2.0,600.0,1.5,0.34,0.28,0.2,0.2,1.05,0.0,15
+3,1.7578125,0.87890625,0.5,22.0,50.0,1.5,0.34,0.28,0.2,0.2,1.05,0.0,15

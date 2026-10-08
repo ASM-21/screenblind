@@ -7,15 +7,19 @@ stated once, below, and apply to every claim.
 
 Balanced three-phase radial 12.47 kV distribution feeders, 2-22 km trunk,
 50-600 MVA source, 1.5-14 MW peak load, 336-477 ACSR-class mains, uniform to
-head-weighted load distribution, DER distributed along the trunk. Synthetic
-feeders, not utility models. Hosting capacity evaluated at minimum daytime
+head-weighted load distribution. DER spread along the trunk (claims 1-7) or
+sited as one project at the feeder end (claim 8). Synthetic feeders, not
+utility models. Hosting capacity evaluated at minimum daytime
 load, which is the binding condition for overvoltage. ANSI C84.1 Range A
-voltage limits, 100% conductor ampacity. Reverse power flow is reported but
+voltage limits, 100% conductor ampacity. Those two limits, steady-state
+overvoltage and thermal loading, are the only violations counted; some
+hosting-capacity methods also count voltage deviation and protection limits
+(claim 5). Reverse power flow is reported but
 excluded from the headline, since on a radial feeder it collapses to minimum
 daytime load and is a property of the load profile, not the feeder.
 
-Outside this box the claims say nothing: not meshed networks, not switched
-capacitor banks, not single-point DER, not unbalanced laterals.
+Outside this box the claims say nothing: not meshed networks, not single-phase
+or unbalanced laterals, not several projects at different points.
 
 ## What would falsify the argument
 
@@ -24,7 +28,10 @@ A feeder inside the stated box whose physical hosting capacity is **below** the
 one and did not. **One was then found under a device the original box did not
 include** (claim 6): a fixed or time-clocked capacitor bank. Claim 1 is
 rescoped in place accordingly rather than withdrawn, because every
-counterexample shares one measurable condition.
+counterexample shares one measurable condition. **A second route was found by
+a pre-registered search** (claim 8): with the generation moved into one
+project at the far end, no bank is needed. Both routes run through the same
+quantity, light-load voltage headroom, which the screen never looks at.
 
 ---
 
@@ -38,9 +45,11 @@ Median hosting-capacity-to-allowance ratio 8.03x, minimum 2.30x, maximum
 *Prior art:* EPRI (2013), Sandia/EPRI 16-feeder study; this is the population
 distribution, not the effect. See LITERATURE.md.
 
-**Claim 2. Directed search does not find a counterexample either.** Coordinate
-descent from adversarial corners reached 1.43x, well below the random-sample
-minimum, and never below 1. It minimises by driving load *down*, not up.
+**Claim 2. Directed search does not find a counterexample either, with
+generation spread along the trunk.** *Rescoped in place, as claim 8's
+pre-registration required: with one project at the feeder end, the same search
+found one.* Coordinate descent from adversarial corners reached 1.43x, well
+below the random-sample minimum, and never below 1. It minimises by driving load *down*, not up.
 *Rests on:* claim 1's box. *Reproduce:* `hunt.py`.
 
 ![Directed adversarial search reaches 1.43x, below the random-sample minimum, and never below 1](figures/04_hunt.png)
@@ -61,7 +70,12 @@ construction, so its raw -0.34 correlation is mostly arithmetic.
 ![One factor at a time: line length moves the ratio, source strength barely does](figures/03_controlled.png)
 
 **Claim 5. Neither volt-var nor a mid-line regulator produces a
-counterexample.** Volt-var raises hosting capacity on voltage-limited feeders
+counterexample, judged by overvoltage and thermal limits.** *Rescoped in place
+after the literature search: a Sandia, EPRI and NREL study of 16 utility
+feeders, which also counts voltage deviation at regulators, found that every
+feeder below the screen had a line regulator (LITERATURE.md). The two results
+count different violations; this one says nothing about deviation limits.*
+Volt-var raises hosting capacity on voltage-limited feeders
 (median 1.485x) and slightly lowers it on thermally-limited ones (max 0.997x).
 A regulator rescues 20% of otherwise-infeasible feeders, all longer than
 median, and the minimum ratio stays at 3.34x bidirectional and 1.92x locked.
@@ -214,6 +228,94 @@ toward the feeder end rather than spread uniformly, which would load the tail
 section harder still; sectionalizers placed by coordination studies rather
 than at fixed fractions; and the voltage and power quality screen itself,
 which is an engineering judgement rather than a formula.
+
+**Claim 8. One project at the feeder end can defeat the 15% screen, and none
+of Fast Track's other screens catches it; reading the screen per line section,
+as its text says, does.** *Pre-registered: the design and five predictions
+were committed before any end-siting data existed
+(docs/PREREGISTRATION-SITING.md). Tests check that the registration precedes
+the data and that the scoring code has not changed since.*
+
+Claims 1-7 spread generation along the trunk. Here the same 300 feeders host it
+as one project at the far end, the placement the uniform model is kindest to,
+and the result faces Fast Track's full screen set: the 15% screen (section
+2.2.1.2), the limit of 10% of maximum fault current at the point of
+interconnection (2.2.1.4), and the eligibility table (section 2.1: 2 MW
+anywhere at 5-15 kV, 3 MW near the substation on a mainline).
+
+| Prediction | Registered | Result | Verdict |
+|---|---|---|---|
+| P4. Median share of uniform hosting capacity an end project gets (voltage-limited feeders) | 0.50 to 0.65 | 0.589 | held |
+| P5. 15% screen conservative for an end project on all 300 feeders; floor | 1.0x to 1.6x | 300 of 300; floor 1.237x | held |
+| P6. A directed search finds a feeder where it is permissive | below 1 | 0.684x | held |
+| P7. Fault-current screen never tighter than the 15% screen, k = 1.1 to 2.0 | 0 of 300 | 2 of 300, at k = 2.0 | **failed** |
+| P8. Neither eligibility nor the fault screen at k up to 2.0 removes P6's counterexample | neither | neither, even at k = 5.0 | held |
+
+- **The counterexample.** The far end of the search's feeder can host
+  **154 kW**. The 15% screen admits 225 kW, the fault-current screen 250 to
+  1,135 kW depending on the inverter's fault multiple, the eligibility table
+  2 MW. Its substation is held at 1.05 pu, the top of the ANSI band; minimum
+  daytime load is 20% of peak; load is weighted toward the substation.
+- **Reading the screen per line section catches it.** Section 2.2.1.2 caps
+  generation at 15% of "the line section annual peak load". With one
+  sectionalizer at mid-feeder the end section's own allowance is 69 kW and
+  the screen holds at 2.22x; with one at two thirds, at 3.53x. On the 300
+  sampled feeders the per-section reading never fell below 3.29x.
+- **Length and source strength do not matter; headroom does.** Moving one
+  parameter at a time from the counterexample (exploratory, not registered):
+  every trunk length from 2 to 22 km, every source strength and every
+  conductor ampacity leaves it at 0.684x. A substation setpoint of 1.044 pu
+  instead of 1.05 restores the screen to 1.24x; minimum load at 32% of peak
+  instead of 20% restores it to 1.07x.
+- **Why, in closed form (exploratory).** With the substation at the top of the
+  band, the far end's headroom is exactly the light-load voltage drop to it,
+  and that drop and the project's voltage rise run through the same
+  resistance, which cancels. The ratio becomes about (m / 0.15) c (1 + X/R
+  tan phi), where m is minimum load as a fraction of peak, c is the load's
+  average position along the trunk (0 at the substation, 1 at the end), and
+  X/R is the line's. At the screen's own design assumption, minimum load 30%
+  of peak, uniform load (c just over 0.5) keeps the ratio above 1 whatever the
+  length or conductor. It fails where load is lighter, or sits nearer the
+  substation, than the rule assumed.
+- **A test that needs no power flow (exploratory).** In general, an end project
+  at the 15% allowance overvolts where the rise it causes, 0.15 P_peak R /
+  V^2 with R the resistance back to the substation, exceeds the light-load
+  headroom at its point of interconnection. That comparison sorts all 300
+  sampled feeders and the counterexample correctly, and the hosting capacity
+  it implies was never above the power flow's in 283 voltage-limited cases
+  (median 6.8% below, worst 30.0% below), so it errs in the safe direction.
+- **P7 failed, and why.** At k = 2.0 the fault-current screen is tighter than
+  the 15% screen on 2 of 300 feeders, both under the regulated substation
+  model. The registered arithmetic assumed that serving peak load within ANSI
+  limits ties fault level to load. That holds when source impedance is in the
+  voltage path (explicit-source model: never tighter, floor 1.45x at k = 2.0),
+  but a substation regulator hides a weak source from voltage and not from
+  fault current. Neither feeder was at risk: each hosts 2.80x its 15%
+  allowance at the end.
+
+![One end project: the sampled feeders all stay above the line, the directed search does not, and only the per-section reading catches it](figures/11_siting.png)
+
+![Exploratory: the rise a 15% project causes against the headroom it has sorts every case, and the closed form errs low](figures/12_siting_headroom.png)
+
+*Rests on:* claims 1-2, and the same bisection, limits and minimum-load
+condition as claim 1. *Reproduce:*
+`python tools/run_siting.py --tag regulated --chunk 25`, the same with
+`--tag explicit`, then `--hunt`; exploratory parts with
+`python tools/run_siting_explore.py` and its `--neighborhood` and
+`--section-hunt` options. *Prior art:* that hosting capacity depends on
+location is established (Rylander, Broderick, Reno et al. 2015), and the
+closed form may duplicate EPRI's shorthand equations, which were not available
+to review (LITERATURE.md). *Falsified by:* a feeder inside the box where even
+the per-section reading, with a sectionalizer at mid-feeder, admits an end
+project the feeder cannot host. A directed search for one (exploratory), from
+claim 2's corners and from the counterexample itself, bottomed out at 1.76x
+from every start. It drives load toward uniform, which gives the end section
+the largest possible share, half; the box's load profiles never put more than
+half of the load beyond the midpoint. *Not modeled:* several projects at
+different points; laterals; load concentrated toward the feeder end, outside
+this box, which would weaken the per-section reading; substation line-drop
+compensation, which lowers the setpoint at light load and so adds headroom;
+the voltage-deviation criteria of claim 5's rescope.
 
 ---
 

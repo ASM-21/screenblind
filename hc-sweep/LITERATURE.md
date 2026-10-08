@@ -47,8 +47,11 @@ Penetration PV Forum, 2013) stated the "15% rule-of-thumb is not very accurate
 in determining whether an issue may arise" and showed a 12.47 kV feeder hosting
 PV to 70% of peak load, roughly 4.7x the allowance, while a similar feeder
 hosted only ~4%. Broderick, Reno et al. (Sandia/EPRI), *Alternatives to the 15%
-Rule: Modeling and Hosting Capacity Analysis of 16 Feeders*, documents the same
-feeder by feeder. California replaced the screen operationally with Integration
+Rule: Modeling and Hosting Capacity Analysis of 16 Feeders* (OSTI 1432924),
+documents the same feeder by feeder, **with an exception this file originally
+omitted**: under that study's broader violation criteria, every feeder that
+fell below the screen had a line regulator. See "Siting, regulators and the
+full screen set" below. California replaced the screen operationally with Integration
 Capacity Analysis, adopted into Rule 21 by CPUC Resolution E-5172 under the
 Distribution Resources Plan proceeding R.14-08-013.
 
@@ -68,8 +71,9 @@ detection for this reason.
 A population-scale measurement of an effect already known to exist:
 
 - The **distribution** of the hosting-capacity-to-allowance multiple across 360
-  controlled synthetic feeders (median ~8x, floor 1.4x, no counterexample),
-  where published work reports single-feeder or small-sample multiples.
+  controlled synthetic feeders (median ~8x, floor 1.4x, no counterexample with
+  generation spread along the trunk), where published work reports
+  single-feeder or small-sample multiples.
 - The **~91% / ~9% voltage/thermal binding split** for 12.47 kV radial feeders.
   The literature says voltage usually dominates without giving a fraction.
 - The **median 22% hosting-capacity loss** from a locked-tap versus
@@ -88,7 +92,10 @@ adversarial search that failed to break it.
 | **FERC Order No. 2006**, Docket RM02-12-000 (2005), plus 2006-A, 2006-B | Pro forma SGIP; Fast Track 15% screen, section 2.2.1.2 |
 | **FERC Order No. 792**, Docket RM13-2-000 (2013), 145 FERC 61,159 | Supplemental review; 100%-of-minimum-load screen, section 2.4.4.1 |
 | FERC Order No. 2023, Docket RM22-14-000 (2023) | Broader interconnection reform |
+| SGIP section 2.1 eligibility table (from Order No. 792) | 2 MW anywhere, 3 MW within 2.5 circuit miles on a mainline, at 5-15 kV (claim 8) |
+| SGIP screen 2.2.1.4 | 10% of maximum fault current at the point of interconnection (claim 8) |
 | IEEE 1547-2018 | DER interconnection; volt-var characteristic |
+| NY Joint Utilities, *Hosting Capacity User Reference Materials*, Stage 3.0 (draft, 26 Feb 2020) | DRIVE criteria: 1.05 pu, 3% primary deviation, 50% of regulator bandwidth, 67% of minimum load |
 | FERC large-load show-cause orders, 18 June 2026 | **Not this.** Distinguished deliberately |
 
 ## What the search did not settle
@@ -131,3 +138,65 @@ the screen consequence instead.
 15%-of-peak screen becoming *permissive*, or identifies light-load voltage
 headroom as the condition every counterexample shares. One targeted search is
 not an exhaustive review, so this is stated as not found, not as new.
+
+
+## Siting, regulators and the full screen set (added after FINDINGS claim 8 was measured)
+
+Searched after claim 8's pre-registered results existed. The primary record
+was checked first: the section 2.1 eligibility table and screens 2.2.1.2 and
+2.2.1.4 transcribed in docs/PREREGISTRATION-SITING.md match the pro forma text
+as adopted verbatim in a utility tariff (El Paso Electric, OATT Attachment N),
+including the clause that measures fault current "at the point on the high
+voltage (primary) level nearest the proposed point of change of ownership".
+
+**What the search changed.**
+
+1. **Claim 5 was rescoped in place.** Rylander, Broderick, Reno, Munoz-Ramos,
+   Quiroz, Smith, Rogers, Dugan, Mather, Coddington, Gotseff and Ding,
+   *Alternatives to the 15% Rule* (Sandia, EPRI and NREL, November 2015; OSTI
+   1226787), modeled 16 utility feeders and reports that "Feeders that have
+   hosting capacities lower than that determined from Screen M all have line
+   regulators." Claim 5 found no counterexample with a mid-line regulator. The
+   two do not disagree about physics; they count different violations. That
+   study defines nine: primary overvoltage, primary voltage deviation,
+   regulator voltage deviation, secondary voltage deviation and overvoltage,
+   and four protection criteria, with utility-guided thresholds. This repo
+   counts steady-state overvoltage and thermal loading only. The New York
+   Joint Utilities' DRIVE-based maps set primary voltage deviation at 3% and
+   regulator voltage deviation at 50% of the regulator's bandwidth, a limit
+   that by construction binds on feeders that have regulators. Claim 5 now
+   names its criteria, and the README no longer says regulators never produced
+   a counterexample without saying under which limits. The 2015 report's own
+   remedy was to send any feeder with line regulation to supplemental review.
+2. **Location dependence is established, so claim 8 claims less.** The same
+   report finds "Impact dependency on individual system location primarily
+   occurs for voltage issues", and places utility-scale PV both near the
+   substation and "in the extremities of the feeder". Reno (Sandia,
+   SAND2013-7058C, 2013) studied the locational dependence of PV hosting
+   capacity against feeder load. What claim 8 adds is narrower: an end-sited
+   project tested against Fast Track's full screen set, where the two screens
+   that do depend on location (fault current and the eligibility table) do not
+   catch what the location-blind 15% screen lets through.
+3. **The closed form may duplicate prior work.** The 2015 report derived
+   "shorthand equations" from "Feeder voltage class, Feeder resistance, Feeder
+   regulators, PV system electrical location", published in EPRI
+   3002005791, *Alternatives to the 15% Rule: Modified Screens and Validation*
+   (2015), which was not available to review here. The voltage-rise
+   approximation (rise of about P R / V^2) is textbook. Claim 8's closed form
+   is therefore presented as a derivation that explains this repo's
+   counterexample, not as a screening method.
+4. **Claim 7's regulatory disagreement has a modern echo.** The New York maps
+   use 67% of minimum load at the feeder head as their unintentional-islanding
+   proxy, one of the two levels NRECA, EEI and APPA proposed and FERC declined
+   in Order No. 792.
+
+**What it did not settle.**
+
+- Whether this repo's model reproduces the 2015 report's regulator finding
+  once a regulator-deviation criterion is added. That is testable here and is
+  the natural next pre-registered test.
+- Whether utilities apply the 15% screen per line section, as its text reads
+  ("15 % of the line section annual peak load"), or per feeder, as the
+  substation measurement makes convenient. Claim 8's per-section result
+  depends on the first reading.
+

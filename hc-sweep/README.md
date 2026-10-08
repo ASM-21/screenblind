@@ -4,17 +4,23 @@ Before a utility runs a detailed study on a small solar or storage project, it
 applies quick screens. The best known lets a project skip study if total
 generation on the feeder stays under **15% of that feeder's peak load**.
 
-**How conservative is that screen? Very, with one exception that matters.** Across 300
-randomly sampled feeders, the feeder could physically host a median of **8.03x**
-what the screen allows, and never less than **2.30x**. A directed search for the
-worst possible feeder got that down to **1.43x**. Adding mid-line voltage
-regulators or IEEE 1547 volt-var control never produced a feeder where the
-screen let through more than the feeder could take. A fixed or time-clocked
-capacitor bank did: it made the screen permissive on **6 of 82** feeders, every
-one left with under 0.8% of voltage headroom at light load before any solar
-connected. Voltage-controlled banks never did. The screen that larger
-projects face next, supplemental review's 100%-of-minimum-load test, is more
-fragile still to fixed banks (FINDINGS claim 7).
+**How conservative is that screen? Very, except where voltage headroom is
+thin, which the screen never looks at.** Across 300 randomly sampled feeders,
+the feeder could physically host a median of **8.03x** what the screen allows,
+and never less than **2.30x**. A directed search for the worst possible feeder
+got that down to **1.43x**. Mid-line voltage regulators and IEEE 1547 volt-var
+control never produced a feeder where the screen let through more than the
+feeder could take, judged by overvoltage and thermal limits.
+
+Two things did, by the same route. A fixed or time-clocked capacitor bank made
+the screen permissive on **6 of 82** feeders, every one left with under 0.8% of
+voltage headroom at light load before any solar connected; voltage-controlled
+banks never did. And a single project at the far end of a feeder whose
+substation runs at the top of the voltage band defeated it in a pre-registered
+search, at **0.68x**, with none of Fast Track's other screens catching it.
+Reading the screen per line section, as its text says, does (FINDINGS claim
+8). The screen that larger projects face next, supplemental review's
+100%-of-minimum-load test, is more fragile still to fixed banks (claim 7).
 
 ![300 sampled feeders, every one above the line where the 15% screen would stop being conservative](figures/01_population.png)
 
@@ -23,9 +29,11 @@ what is and is not new:
 
 | Already established | What this repo adds |
 |---|---|
-| The screen is conservative. EPRI (2013): one 12.47 kV feeder at ~4.7x. Sandia/EPRI: 16 feeders | The *distribution* across a controlled population, and a hunt for a counterexample that failed |
+| The screen is conservative. EPRI (2013): one 12.47 kV feeder at ~4.7x. Sandia/EPRI: 16 feeders | The *distribution* across a controlled population, and a hunt for a counterexample that failed while generation was spread along the trunk |
 | Voltage usually binds before thermal limits (Reno et al., Sandia) | The fraction, about 91% voltage |
 | Regulators without reverse-power detection reduce hosting capacity | A magnitude, median 22%, which no published source corroborates |
+| Feeders with line regulators fell below the screen once voltage-deviation limits are counted (Rylander, Broderick, Reno et al. 2015) | No regulator counterexample under overvoltage and thermal limits alone: the difference is the criteria, not the physics |
+| Hosting capacity depends on where generation connects (same study) | One end-sited project defeats the 15% screen while Fast Track's location-dependent screens (fault current, eligibility) let it through; a closed form says where |
 | Fixed capacitors cause overvoltage on sunny, low-load afternoons; the remedy is switched control (EPRI; Qamar et al. 2023) | That this can make the 15% screen **permissive**, confined to feeders the bank leaves with under 1% light-load headroom |
 | FERC set the supplemental-review screen at 100% of minimum load over utility objections that it was too permissive (Order No. 792) | That screen holds structurally without fixed capacitors, but with them fails on **16 of 82** feeders even read per line section: the utilities' concern, borne out where fixed banks exist |
 
@@ -75,18 +83,24 @@ python tools/check_claims.py   # recomputes every number in this README
 | Lowest, adversarial search | 1.43x |
 | Binding limit | voltage in about 91% of feeders, thermal in the rest |
 | Screen permissive with a fixed capacitor bank | 6 of 82 feeders, none with at least 1% light-load headroom |
+| Screen permissive for one project at the feeder end | none of 300 sampled feeders; one found by directed search, caught by the per-section reading |
 
-Without a fixed capacitor bank, no counterexample was found within the sampled
-ranges: not under random sampling, directed search, IEEE 1547 volt-var
-control, or mid-line voltage regulators in either reverse-flow mode. That is a
-bounded negative result, not a general one. With a fixed or time-clocked bank
-the screen can become permissive, but only on feeders the bank leaves with
-almost no light-load voltage headroom (FINDINGS claim 6). The headroom
-thresholds were read off the sample they describe, so they were
-[pre-registered](docs/PREREGISTRATION.md), committed before any new data, and
-tested on fresh feeders from a different seed. All three predictions held, one
-narrowly. The scope conditions are stated once, at the top of
+With generation spread along the trunk and no fixed capacitor bank, no
+counterexample was found within the sampled ranges: not under random sampling,
+directed search, IEEE 1547 volt-var control, or mid-line voltage regulators in
+either reverse-flow mode. That is a bounded negative result, not a general
+one, and it counts only overvoltage and thermal limits. Two conditions break
+it, and both consume light-load voltage headroom: a fixed or time-clocked bank
+(FINDINGS claim 6), and one project at the far end of a feeder whose
+substation sits at the top of the band (claim 8). Both were tested the hard
+way. The capacitor-bank headroom thresholds were read off the sample they
+describe, so they were [pre-registered](docs/PREREGISTRATION.md) and tested on
+fresh feeders; all three predictions held, one narrowly. The end-siting test
+was [pre-registered](docs/PREREGISTRATION-SITING.md) before any of its data
+existed; four of five predictions held, and the one that failed is reported
+with its reason. The scope conditions are stated once, at the top of
 [FINDINGS.md](FINDINGS.md).
+
 
 ## Read further
 
@@ -107,6 +121,10 @@ python tools/run_regulator.py --chunk 20     # ~11 s per feeder
 python tools/make_figures.py
 python tools/make_voltvar_figures.py
 python tools/make_regulator_figures.py
+python tools/run_siting.py --tag regulated --chunk 25   # claim 8, ~7 s per feeder
+python tools/run_siting.py --tag explicit --chunk 25
+python tools/run_siting.py --hunt
+python tools/run_siting_explore.py              # exploratory parts of claim 8
 python tools/check_claims.py
 ```
 
@@ -119,14 +137,18 @@ chunk size. A full 150-feeder sweep takes roughly 11 minutes.
 **None for the simulation.** Everything here runs offline from synthetic
 feeders, so the results are fully reproducible with the two commands above.
 
-What is *not* possible in this environment is validation against real feeder
-models. Utility GIS and impedance data is not public, and the public
-alternatives (LBNL, PJM Data Miner, EIA, OpenEI URDB) are all unreachable from
-the sandbox this was built in, returning HTTP 403 at the egress proxy as of the
-last check. So every number here is a statement about a realistic *parameter
-space*, not about any specific utility's feeders, and the README says so
-wherever a figure is quoted. Pointing this at real feeder models is the single
-highest-value next step and needs nothing but network access.
+What has not been done yet is validation against real feeders. Utility GIS and
+impedance models are not public, but test circuits derived from real utility
+feeders are: EPRI's J1, K1, M1, Ckt5, Ckt7 and Ckt24 ship with OpenDSS under
+a BSD license and were reachable from this environment through git on
+8 October 2026, with OpenDSSDirect.py installable from PyPI. They are
+unbalanced, with laterals, regulators and capacitor banks, several of them
+fixed, so they test claims 1, 6 and 8 directly. That is the next study. The
+other public sources that would extend this work (LBNL, PJM Data Miner, EIA,
+OpenEI URDB, and OEDI's SMART-DS synthetic feeders) returned HTTP 403 at the
+egress proxy on the same date. Until the EPRI circuits are run, every number
+here is a statement about a realistic *parameter space*, not about any specific
+utility's feeders, and the README says so wherever a figure is quoted.
 
 ## Layout
 
@@ -141,10 +163,14 @@ src/hcsweep/
   regulator.py  32-step mid-line voltage regulator, two reverse-flow modes
   capbank.py    shunt capacitor bank, fixed or voltage-controlled, with a validity gate
   supplemental.py supplemental review's 100%-of-minimum-load screen, per feeder and per section
+  siting.py     one project at the feeder end against Fast Track's full screen set
+  headroom.py   light-load headroom at a point, and the closed form it implies (exploratory)
 tools/          run_sweep.py, run_voltvar.py, run_regulator.py, run_capbank.py, run_supplemental.py,
-                add_headroom.py, make_*_figures.py, check_claims.py
+                run_siting.py, run_siting_explore.py, add_headroom.py,
+                make_*_figures.py, check_claims.py
 docs/           METHODS.md: full method narrative
                 PREREGISTRATION.md: predictions committed before the holdout, and outcome
+                PREREGISTRATION-SITING.md: predictions committed before the end-siting data, and outcome
 tests/          test suite; counts in ../MANIFEST.md
 figures/        every figure is regenerated by tools/, checked byte-for-byte in CI
 ```

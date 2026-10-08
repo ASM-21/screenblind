@@ -165,6 +165,59 @@ def compute() -> dict:
             ho_ft_worst_pct=100.0 * float(ft.headroom_fixed_pu.max()),
             ho_ml_worst_pct=100.0 * float(ml.headroom_fixed_pu.max()),
         )
+    # End-of-feeder siting (claim 8; docs/PREREGISTRATION-SITING.md).
+    site_path = ROOT / "siting_sweep.csv"
+    if site_path.exists():
+        from hcsweep.siting import siting_stats, tail_section_share
+        sys.path.insert(0, str(ROOT / "tools"))
+        from run_siting import spec_from_hunt
+        df = pd.read_csv(site_path)
+        st = siting_stats(df)
+        hunt = pd.read_csv(ROOT / "siting_hunt.csv").sort_values("min_ratio").iloc[0]
+        hspec = spec_from_hunt(hunt)
+        f2 = df["fault_screen_end_k2_mw"] / df.fast_track_mw
+        binders = df[f2 < 1]
+        nb = pd.read_csv(ROOT / "siting_neighborhood.csv")
+        lt = nb[nb.param == "ltc_setpoint_pu"].reset_index(drop=True)
+        mf = nb[nb.param == "min_daytime_load_frac"].reset_index(drop=True)
+        ex = pd.read_csv(ROOT / "siting_explore.csv")
+        exv = ex[ex.binding_end == "voltage"]
+        err = exv.hc_end_est_mw / exv.hc_end_mw - 1
+        predicted_bad = ex.screen_rise_pu > ex.headroom_end_pu
+        actually_bad = ex.hc_end_mw < ex.fast_track_mw
+        out.update(
+            site_n=st["n"], site_p4=st["end_over_uniform_median"], site_n_voltage=st["n_voltage"],
+            site_p5_floor=st["end_ratio_min"], site_end_permissive=st["end_permissive"],
+            site_hunt_min=float(hunt.min_ratio),
+            site_fault_binds_k2=st["fault_binds_k2"], site_fault_binds_k15=st["fault_binds_k1.5"],
+            site_hunt_hc_kw=1000 * float(hunt.hc_end_mw),
+            site_hunt_ft_kw=1000 * float(hunt.fast_track_mw),
+            site_hunt_k11_kw=1000 * float(hunt["fault_screen_end_k1.1_mw"]),
+            site_hunt_k2_kw=1000 * float(hunt["fault_screen_end_k2_mw"]),
+            site_hunt_k5_kw=1000 * float(hunt["fault_screen_end_k5_mw"]),
+            site_hunt_elig_kw=1000 * float(hunt.eligibility_end_mw),
+            site_hunt_sec_kw=1000 * float(hunt.fast_track_mw) * tail_section_share(hspec, 0.5),
+            site_hunt_sec50=float(hunt.hc_end_mw / (hunt.fast_track_mw * tail_section_share(hspec, 0.5))),
+            site_hunt_sec67=float(hunt.hc_end_mw / (hunt.fast_track_mw * tail_section_share(hspec, 2 / 3))),
+            site_pop_sec_floor=min(st["section_ratio_min_0.50"], st["section_ratio_min_0.67"]),
+            site_nb_length_max=float(nb[nb.param == "length_km"].end_ratio.max()),
+            site_nb_flat_spread=float(max(nb[nb.param == k].end_ratio.max() - nb[nb.param == k].end_ratio.min()
+                                          for k in ("length_km", "sc_mva", "max_i_ka"))),
+            site_nb_ltc=float(lt.value.iloc[-2]), site_nb_ltc_ratio=float(lt.end_ratio.iloc[-2]),
+            site_nb_minfrac=float(mf.value.iloc[2]), site_nb_minfrac_ratio=float(mf.end_ratio.iloc[2]),
+            site_cf_n=len(exv), site_cf_median_pct=-100 * float(err.median()),
+            site_cf_worst_pct=-100 * float(err.min()), site_cf_max_err=float(err.max()),
+            site_cf_sorted=int((predicted_bad == actually_bad).sum()), site_cf_rows=len(ex),
+            site_explicit_k2_floor=float(f2[df.tag == "explicit"].min()),
+            site_binder_tags=sorted(set(binders.tag)),
+            site_binder_hosting=float((binders.hc_end_mw / binders.fast_track_mw).min()),
+        )
+        sec_path = ROOT / "siting_section_hunt.csv"
+        if sec_path.exists():
+            sh = pd.read_csv(sec_path)
+            out["site_section_hunt_min"] = float(sh.section_ratio.min())
+            out["site_section_hunt_spread"] = float(sh.section_ratio.max() - sh.section_ratio.min())
+            out["site_section_hunt_share_max"] = float(sh.tail_share.max())
     # Sectionalizer arrangements tested against claim 7's own falsifier.
     sect_path = ROOT / "supplemental_sectionalizers.csv"
     if sect_path.exists():
@@ -215,10 +268,38 @@ CLAIMS: list[tuple[str, str, float | None, float]] = [
     ("20% of the sample", "reg_rescued_pct", 1.0, 1.0),
     ("median 22%,", "reg_locked_cost_pct", 1.0, 1.0),
     ("median 22% of", "reg_locked_cost_pct", 1.0, 1.0),
+    # end-of-feeder siting (claim 8)
+    ("search, at **0.68x**, with", "site_hunt_min", 0.005, 1.0),
 ]
 
 
 FINDINGS_CLAIMS = [
+    # claim 8, end-of-feeder siting (pre-registered) and its exploratory parts
+    ("| 0.589 | held |", "site_p4", 0.0005, 1.0),
+    ("floor 1.237x | held", "site_p5_floor", 0.0005, 1.0),
+    ("| 0.684x | held |", "site_hunt_min", 0.0005, 1.0),
+    ("| 2 of 300, at k = 2.0 |", "site_fault_binds_k2", 0.5, 1.0),
+    ("can host **154 kW**", "site_hunt_hc_kw", 0.5, 1.0),
+    ("screen admits 225 kW", "site_hunt_ft_kw", 0.5, 1.0),
+    ("fault-current screen 250 to", "site_hunt_k5_kw", 0.5, 1.0),
+    ("to 1,135 kW depending", "site_hunt_k11_kw", 0.5, 1.0),
+    ("eligibility table 2 MW.", "site_hunt_elig_kw", 0.5, 0.001),
+    ("allowance is 69 kW", "site_hunt_sec_kw", 0.5, 1.0),
+    ("screen holds at 2.22x", "site_hunt_sec50", 0.005, 1.0),
+    ("at 3.53x.", "site_hunt_sec67", 0.005, 1.0),
+    ("never fell below 3.29x", "site_pop_sec_floor", 0.005, 1.0),
+    ("leaves it at 0.684x", "site_nb_length_max", 0.0005, 1.0),
+    ("setpoint of 1.044 pu", "site_nb_ltc", 0.0005, 1.0),
+    ("restores the screen to 1.24x", "site_nb_ltc_ratio", 0.005, 1.0),
+    ("minimum load at 32% of peak", "site_nb_minfrac", 0.5, 100.0),
+    ("restores it to 1.07x", "site_nb_minfrac_ratio", 0.005, 1.0),
+    ("in 283 voltage-limited", "site_cf_n", 0.5, 1.0),
+    ("(median 6.8% below", "site_cf_median_pct", 0.05, 1.0),
+    ("worst 30.0% below", "site_cf_worst_pct", 0.05, 1.0),
+    ("on 2 of 300 feeders, both under", "site_fault_binds_k2", 0.5, 1.0),
+    ("floor 1.45x at k = 2.0), but", "site_explicit_k2_floor", 0.005, 1.0),
+    ("each hosts 2.80x its", "site_binder_hosting", 0.005, 1.0),
+    ("bottomed out at 1.76x", "site_section_hunt_min", 0.005, 1.0),
     # claim 7, sectionalizer falsifier
     ("below **10 of 82** and", "sect_orig_floor", 0.5, 1.0),
     ("never below **8 of 55**", "sect_hold_floor", 0.5, 1.0),
@@ -275,6 +356,21 @@ PREREG_CLAIMS = [
     ("counterexamples against 5 for Fast Track", "ho_ft_ce", 0.5, 1.0),
     ("5 excluded by the misapplied-bank gate", "ho_misapplied", 0.5, 1.0),
     ("pre-specified; 55 scored", "ho_scored", 0.5, 1.0),
+]
+
+
+PREREG_SITING_CLAIMS = [
+    ("median 0.589 of the uniform", "site_p4", 0.0005, 1.0),
+    ("on the 272 voltage-limited", "site_n_voltage", 0.5, 1.0),
+    ("feeders; floor 1.237x", "site_p5_floor", 0.0005, 1.0),
+    ("same feeder, at 0.684x", "site_hunt_min", 0.0005, 1.0),
+    ("screen on 2 of 300 feeders |", "site_fault_binds_k2", 0.5, 1.0),
+    ("allows 2,000 kW", "site_hunt_elig_kw", 0.5, 1.0),
+    ("screen 624 kW at", "site_hunt_k2_kw", 0.5, 1.0),
+    ("(250 kW even at", "site_hunt_k5_kw", 0.5, 1.0),
+    ("against 154 kW of", "site_hunt_hc_kw", 0.5, 1.0),
+    ("(floor 1.45x at", "site_explicit_k2_floor", 0.005, 1.0),
+    ("conservative, at 2.80x.", "site_binder_hosting", 0.005, 1.0),
 ]
 
 def check_document(path, claims, vals, label):
@@ -372,6 +468,36 @@ def check_margin_table(text: str, vals: dict) -> list[str]:
     return out
 
 
+def check_siting_structure(vals: dict) -> list[str]:
+    """Claim 8 statements that are not a single number.
+
+    "Length and source strength do not matter" is a claim about a whole column
+    of the neighborhood scan, "both under the regulated substation model" about
+    a set, and "sorts every case" about a classification; each is checked as
+    stated rather than through one quoted figure.
+    """
+    out = []
+    if vals["site_nb_flat_spread"] > 1e-6:
+        out.append(f"claim 8 says length, source strength and ampacity leave the ratio "
+                   f"unchanged; spread is {vals['site_nb_flat_spread']:.6f}")
+    if vals["site_binder_tags"] != ["regulated"]:
+        out.append(f"claim 8 says both P7 failures are regulated-model; got {vals['site_binder_tags']}")
+    if vals["site_fault_binds_k15"] != 0:
+        out.append("claim 8 says the fault screen binds only at k = 2.0 within 1.1-2.0")
+    if vals["site_cf_sorted"] != vals["site_cf_rows"]:
+        out.append(f"claim 8 says the rise-vs-headroom test sorts every case; "
+                   f"{vals['site_cf_rows'] - vals['site_cf_sorted']} missorted")
+    if vals["site_cf_max_err"] > 0:
+        out.append("claim 8 says the closed form never overestimates; it did")
+    if vals.get("site_section_hunt_spread", 1.0) > 1e-6:
+        out.append("claim 8 says the per-section search bottomed out at the same value from every start")
+    if vals.get("site_section_hunt_share_max", 1.0) > 0.5 + 1e-9:
+        out.append("claim 8 says the end section never carries more than half the load")
+    if vals["site_end_permissive"] != 0:
+        out.append("claim 8 says 300 of 300 sampled feeders stay conservative for an end project")
+    return out
+
+
 SECTIONALIZER_LABELS = {
     "none": "none",
     "one at 1/2": "1@0.50",
@@ -428,17 +554,20 @@ def main() -> int:
     # required caveats must remain in the README itself.
     _methods = ROOT / "docs" / "METHODS.md"
     claims_text = text + "\n" + (_methods.read_text() if _methods.exists() else "")
+    # Quotes are matched against whitespace-normalised text, like FINDINGS:
+    # rewrapping a paragraph must not make a correct figure look missing.
+    flat_claims = " ".join(claims_text.split())
     failures = []
 
     for quoted, key, tol, scale in CLAIMS:
         if key not in vals:
             failures.append(f"{key}: not computed (missing artifact)")
             continue
-        if quoted not in claims_text:
+        if quoted not in flat_claims:
             failures.append(f"README no longer contains {quoted!r} ({key})")
             continue
-        if claims_text.count(quoted) > 1:
-            failures.append(f"README quotes {quoted!r} {claims_text.count(quoted)} times; a drift in one copy would hide behind another. Quote enough surrounding text to make it unique ({key})")
+        if flat_claims.count(quoted) > 1:
+            failures.append(f"README quotes {quoted!r} {flat_claims.count(quoted)} times; a drift in one copy would hide behind another. Quote enough surrounding text to make it unique ({key})")
             continue
         actual = vals[key]
         if tol is None:
@@ -507,11 +636,26 @@ def main() -> int:
         if phrase.lower() in flat_body.lower():
             failures.append(f"novelty overclaim: {phrase!r}")
 
+    # No placeholders in anything a reader sees. A marker left for a number
+    # that did not exist yet must fail the build, not ship.
+    for doc in ("README.md", "FINDINGS.md", "LITERATURE.md", "docs/METHODS.md",
+                "docs/PREREGISTRATION.md", "docs/PREREGISTRATION-SITING.md"):
+        path = ROOT / doc
+        if path.exists():
+            for m in re.finditer(r"\b[A-Z]{3,}_[A-Z_]{3,}\b|\bTODO\b|\bTBD\b|\bXXX\b|\bFIXME\b",
+                                 path.read_text()):
+                failures.append(f"placeholder {m.group(0)!r} in {doc}")
+
     failures += check_document(ROOT / "FINDINGS.md", FINDINGS_CLAIMS, vals, "FINDINGS")
 
     if (ROOT / "docs" / "PREREGISTRATION.md").exists() and "ho_scored" in vals:
 
         failures += check_document(ROOT / "docs" / "PREREGISTRATION.md", PREREG_CLAIMS, vals, "PREREGISTRATION")
+
+    if (ROOT / "docs" / "PREREGISTRATION-SITING.md").exists() and "site_n" in vals:
+        failures += check_document(ROOT / "docs" / "PREREGISTRATION-SITING.md",
+                                   PREREG_SITING_CLAIMS, vals, "PREREGISTRATION-SITING")
+        failures += check_siting_structure(vals)
 
     failures += check_margin_table((ROOT / "FINDINGS.md").read_text(), vals)
 

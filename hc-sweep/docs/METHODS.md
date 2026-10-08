@@ -56,16 +56,19 @@ Holding the electrical feeder fixed and sweeping load, hosting capacity *rises*
 ("urban" meant stiff **and** heavily loaded), so no amount of staring at three
 points would have untangled them.
 
-**6. Directed search beat random sampling and still found nothing.** Coordinate
-descent from adversarial corners drove the ratio down to **1.43x**, well below
-the random-sample minimum of 2.30x, but never below 1. The search also
+**6. Directed search beat random sampling and still found nothing, with
+generation spread along the trunk.** Coordinate descent from adversarial
+corners drove the ratio down to **1.43x**, well below the random-sample minimum
+of 2.30x, but never below 1. (With one project at the feeder end the same
+search does go below 1; see "Generation at the feeder end" below.) The search also
 corrected an intuition of mine: it minimizes the ratio by driving load *down*,
 not up. Low load shrinks the 15% allowance, but it shrinks minimum daytime load
 faster, so overvoltage binds sooner and capacity falls quicker than the
 allowance does.
 
-**No counterexample was found within the sampled ranges.** That is a bounded
-negative result, not a general one. See the scope section.
+**No counterexample was found within the sampled ranges** with generation
+spread along the trunk. That is a bounded negative result, not a general one.
+See the scope section.
 
 ## The volt-var audit
 
@@ -168,10 +171,12 @@ to strongly head-weighted load. Outside that box the result says nothing. In
 particular it does not cover:
 
 - meshed or networked secondary systems
-- switched capacitor banks (mid-line regulators are now covered)
-- DER concentrated at a single point rather than distributed along the trunk
-- inverter volt-var or volt-watt control, which track 2 found gives 2.41x
-  uplift on voltage-limited feeders and ~1.0x on thermally-limited ones
+- several projects at different points (one project at the feeder end is
+  covered by claim 8; capacitor banks by claims 6-7; regulators and volt-var
+  by claim 5)
+- volt-watt control
+- voltage-deviation and protection criteria; only steady-state overvoltage and
+  thermal loading are counted
 - unbalanced or single-phase laterals; everything here is balanced three-phase
 
 **58% of randomly drawn parameter combinations fail baseline feasibility** and
@@ -212,18 +217,6 @@ proof, or drops the scoping language:
 python tools/check_claims.py          # verify prose vs code
 python tools/check_claims.py --emit   # dump current values
 ```
-
-## Next
-
-- Re-run against track 2's actual archetype definitions to confirm whether its
-  rural/urban split used `sc_mva`, which would make its stiffness finding a
-  mislabeled length finding.
-- Diagnose the two nonconvergent volt-var cases properly. A damped fixed point
-  is the crude fix; the real question is whether the droop is unstable on those
-  feeders in a way a real inverter would also exhibit.
-- Volt-var uplift under var-priority (curtailing real power for vars), which
-  should raise uplift on voltage-limited feeders and lower delivered energy.
-
 
 ## Capacitor banks
 
@@ -284,3 +277,73 @@ devices, on both the original sample and the pre-registered holdout, and writes
 excluded for a model reason, not a convenient one: with 6 to 16 load buses a
 device that close to the end can leave no bus downstream, an empty section that
 constrains nothing and silently reverts the screen to the feeder-level reading.
+
+
+## Generation at the feeder end (claim 8)
+
+Pre-registered in `docs/PREREGISTRATION-SITING.md`, committed with the code
+that would score it and before any end-siting hosting capacity existed. The
+data were then committed alone, so the registration is a strict ancestor of
+the data with no analysis in between, and tests pin the ordering, the scoring
+and design functions character for character, and the registration text above
+its appended outcome.
+
+**Design.** Claim 1's 300 feeders, replayed from seed 17 by draw index, host
+the generation three ways: spread uniformly (claim 1's own column, which a
+test reproduces), shared equally by the last quarter of load buses, and as one
+project at the last bus. Hosting capacity uses claim 1's bisection, limits and
+minimum-load condition unchanged. The directed search is claim 2's coordinate
+descent from its three adversarial corners with the generation at the end.
+
+**The screen set, not one screen.** Testing the 15% screen alone at the feeder
+end would attack a straw man, since Fast Track also has an eligibility table
+(section 2.1) and a fault-current screen (2.2.1.4) measured at the point of
+interconnection, the two parts of the set that depend on location. The fault
+level is the bolted three-phase fault from the complex sum of source and line
+impedance with a 1.0 pu prefault, the strictest reading; a test matches it to
+pandapower's IEC 60909 module to 1e-9 once IEC's voltage factor is aligned.
+Inverter fault contribution is k times rated current, for k from 1.1
+(sustained) through 2.0 (the literature's rule of thumb) to 5.0 (a sub-cycle
+peak, an extreme bound).
+
+**What was exploratory.** Three analyses were added after the data existed
+and are labelled so wherever they are quoted: the one-parameter-at-a-time scan
+around the search's minimum (`siting_neighborhood.csv`), the closed form
+(`src/hcsweep/headroom.py`, `siting_explore.csv`), and the search for claim
+8's own falsifier (`siting_section_hunt.csv`).
+
+**The closed form.** Injecting P at unity power factor where the series
+resistance back to the regulated bus is R raises voltage there by about
+P R / V^2. A project is voltage-feasible while that rise stays under the
+point's light-load headroom, which gives a hosting capacity of headroom x V^2
+/ R. At the feeder end the headroom is the substation's margin below 1.05 pu
+plus the light-load drop to the end, sum of P_i R_i + Q_i X_i over the loads,
+over V^2. When the substation sits at 1.05 the margin is zero and the line's
+resistance appears in both the drop and the rise, so it cancels and leaves
+(m / 0.15) c (1 + X/R tan phi): length, conductor size and source strength
+drop out. The linearization ignores the line's reactive consumption I^2 X,
+which only ever pulls voltage down, so the estimate errs low.
+
+**Why a concentrated injection can host more than a spread one.** On three
+feeders the end project hosts more than uniform generation, and binds
+thermally rather than on voltage. That looked like a bug and is physics: on a
+line with high X/R, concentrated injection raises end voltage at first, then
+the reactive consumption of the full current over the whole line pulls it back
+down, so voltage peaks below 1.05 and never violates; spread generation sends
+less current through the far segments and keeps rising.
+
+
+## Next
+
+- **EPRI's public test circuits.** J1, K1, M1, Ckt5, Ckt7 and Ckt24 derive from
+  real utility feeders, ship with OpenDSS under a BSD license, and carry
+  regulators and capacitor banks, several fixed. Running claims 1, 6 and 8 on
+  them is the first test of this repo outside its synthetic parameter box.
+- **Voltage-deviation criteria.** The literature search (claim 5's rescope)
+  found that a Sandia, EPRI and NREL study counted regulator voltage deviation
+  and saw every feeder below the screen carry a line regulator. Adding that
+  criterion here, at the 50%-of-bandwidth level New York's utilities use,
+  would test whether this model reproduces that finding. It should be
+  pre-registered: the literature already predicts the answer.
+- Volt-var under var priority (curtailing real power for vars), and a proper
+  diagnosis of the two volt-var cases that needed damping to converge.
