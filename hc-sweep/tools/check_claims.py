@@ -168,9 +168,15 @@ def compute() -> dict:
     # End-of-feeder siting (claim 8; docs/PREREGISTRATION-SITING.md).
     site_path = ROOT / "siting_sweep.csv"
     if site_path.exists():
+        from hcsweep.feeder import FeederSpec
         from hcsweep.siting import siting_stats, tail_section_share
-        sys.path.insert(0, str(ROOT / "tools"))
-        from run_siting import spec_from_hunt
+        from hcsweep.sweep import RANGES
+
+        def spec_from_hunt(row):
+            # Same as tools/run_siting.spec_from_hunt, built from the package
+            # alone: the guard must run from a copy that has no tools/ directory.
+            return FeederSpec(n_buses=int(row.spec_n_buses),
+                              **{k: float(row[f"spec_{k}"]) for k in RANGES})
         df = pd.read_csv(site_path)
         st = siting_stats(df)
         hunt = pd.read_csv(ROOT / "siting_hunt.csv").sort_values("min_ratio").iloc[0]
