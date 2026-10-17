@@ -29,6 +29,11 @@ for repo in "${REPOS[@]}"; do
     || FAILED+=("$repo:install")
 done
 
+# Claim 10's circuits: fetched at a pinned commit and checked byte for byte,
+# so the hc-sweep tests that need them run instead of skipping.
+echo "==> hc-sweep: EPRI test circuits"
+"$PY" "$ROOT/hc-sweep/tools/fetch_epri.py" || FAILED+=("hc-sweep:epri-fetch")
+
 for repo in "${REPOS[@]}"; do
   echo
   echo "==> $repo: tests"

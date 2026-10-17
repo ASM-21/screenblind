@@ -5,3 +5,5 @@ __pycache__/
 .venv-verify/
 *.egg-info/
 .DS_Store
+hc-sweep/data/epri/
+hc-sweep/data/epri_runs/

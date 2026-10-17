@@ -28,6 +28,14 @@ jobs:
           pip install -c constraints.txt pytest
           pip install -c constraints.txt -e hc-sweep -e carbon-signal-atlas -e tariff-explorer
 
+      - name: Fetch EPRI's test circuits at the pinned commit
+        # Claim 10 runs on public circuits derived from real feeders. They are
+        # not vendored: the fetch pins one commit and checks every file's
+        # SHA-256 against data/epri_manifest.sha256, so the tests that need
+        # them run here rather than skip.
+        working-directory: hc-sweep
+        run: python tools/fetch_epri.py
+
       - name: hc-sweep tests and claim guard
         working-directory: hc-sweep
         run: |
