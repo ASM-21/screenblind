@@ -120,8 +120,18 @@ def check_licenses() -> list[str]:
     return out
 
 
+def urls_ok(pyproject: str) -> bool:
+    urls = re.findall(r'^(?:Homepage|Repository)\s*=\s*"([^"]+)"', pyproject, re.M)
+    return len(urls) == 2 and all(u.startswith(REPO_URL) for u in urls)
+
+
 def check_citations() -> list[str]:
     out = []
+    # Package metadata is what PyPI and pip show: it must not point at a
+    # standalone repository that does not exist (it did, for every study).
+    for s in STUDIES:
+        if not urls_ok((ROOT / s / "pyproject.toml").read_text()):
+            out.append(f"{s}/pyproject.toml project.urls do not point into {REPO_URL}")
     for path in [ROOT / "CITATION.cff", *(ROOT / s / "CITATION.cff" for s in STUDIES)]:
         text = path.read_text()
         m = re.search(r'repository-code:\s*"([^"]+)"', text)
@@ -182,6 +192,10 @@ def self_test() -> list[str]:
         out.append("self-test: a retired phrase was not caught")
     if not license_hits(good + "\nThis code is MIT licensed.\n"):
         out.append("self-test: a stray license was not caught")
+    py = (ROOT / "hc-sweep" / "pyproject.toml").read_text()
+    bad = py.replace(f"{REPO_URL}/tree/main/hc-sweep", "https://github.com/ASM-21/hc-sweep")
+    if bad == py or urls_ok(bad) or not urls_ok(py):
+        out.append("self-test: a package URL outside the repository was not caught")
     return out
 
 

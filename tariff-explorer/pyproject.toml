@@ -27,5 +27,5 @@ testpaths = ["tests"]
 
 
 [project.urls]
-Homepage = "https://github.com/ASM-21/tariff-explorer"
-Repository = "https://github.com/ASM-21/tariff-explorer"
+Homepage = "https://github.com/ASM-21/grid-lab-audits/tree/main/tariff-explorer"
+Repository = "https://github.com/ASM-21/grid-lab-audits"
