@@ -157,6 +157,25 @@ PINNED = [
 ]
 
 
+# The one edit made to registered code, recorded in the registration's
+# amendment section before the data were committed: (path, name) -> (registered
+# text, replacement). The pinning test applies exactly this and nothing else.
+AMENDED = {
+    ("src/hcsweep/dssfeeder.py", "DSSFeeder.check"): (
+        "        dss.Solution.Solve()\n",
+        "        try:\n"
+        "            dss.Solution.Solve()\n"
+        "        except Exception as exc:\n"
+        "            # DSS-Extensions raises, rather than returning, when the control\n"
+        "            # loop hits its iteration cap; the registered rule counts that as\n"
+        "            # non-convergence (docs/PREREGISTRATION-EPRI.md, amendment).\n"
+        "            if exc.args[:1] != (MAX_CONTROL_ITERATIONS_ERROR,):\n"
+        "                raise\n"
+        "            return False, \"nonconvergence\"\n",
+    ),
+}
+
+
 @pytest.mark.parametrize("path,names", PINNED, ids=[p for p, _ in PINNED])
 def test_epri_scoring_and_search_are_unchanged_since_registration(path, names):
     if not _git_ok():
@@ -169,7 +188,55 @@ def test_epri_scoring_and_search_are_unchanged_since_registration(path, names):
         pytest.skip("history not available")
     now = (ROOT / path).read_text()
     for name in names:
-        assert _source(now, name) == _source(old.stdout, name), name
+        registered = _source(old.stdout, name)
+        if (path, name) in AMENDED:
+            before, after = AMENDED[(path, name)]
+            assert registered.count(before) == 1, name
+            registered = registered.replace(before, after)
+        assert _source(now, name) == registered, name
+
+
+def test_the_amendment_is_recorded_in_the_registration():
+    text = (ROOT / "docs" / "PREREGISTRATION-EPRI.md").read_text()
+    assert "## Amendment" in text and "Max Control Iterations Exceeded" in text
+    assert len(AMENDED) == 1
+
+
+class _FakeSolution:
+    """Stands in for opendssdirect.Solution so the error path runs without a circuit."""
+    def __init__(self, number):
+        self.number = number
+
+    def Solve(self):
+        from dss import DSSException
+        raise DSSException(self.number, "raised by the test")
+
+
+@pytest.mark.parametrize("number,expect", [(485, (False, "nonconvergence")), (302, None)])
+def test_only_the_control_iteration_error_counts_as_nonconvergence(monkeypatch, number, expect):
+    import opendssdirect
+    from hcsweep.dssfeeder import MAX_CONTROL_ITERATIONS_ERROR, DSSFeeder
+    assert MAX_CONTROL_ITERATIONS_ERROR == 485
+    monkeypatch.setattr(opendssdirect, "Solution", _FakeSolution(number))
+    if expect is None:
+        with pytest.raises(Exception, match="raised by the test"):
+            DSSFeeder.check(object())
+    else:
+        assert DSSFeeder.check(object()) == expect
+
+
+@needs_circuits
+def test_the_bus_that_stopped_the_run_now_counts_its_unsettled_size_as_a_violation():
+    """J1 as modeled, 30%: at bus b18902 the control loop does not settle at the
+    search's upper bound. That size is a violation (voltage already binds far
+    below it), and the bus gets a hosting capacity instead of an exception."""
+    c = epri.circuit("J1")
+    f, ll = epri.prepare(c, "modeled", epri.REFERENCE_FLAT_FRAC)
+    allowance = 0.15 * ll["peak_kw"]
+    f.place_nodal("b18902")
+    assert f.evaluate(epri.NODAL_HI_ALLOWANCES * allowance) == (False, "nonconvergence")
+    res = f.hosting(epri.NODAL_HI_ALLOWANCES * allowance, epri.TOL_ALLOWANCE * allowance)
+    assert res.binding == "voltage" and 1.0 < res.hosting_kw / allowance < 5.0
 
 
 def test_epri_registration_is_append_only():

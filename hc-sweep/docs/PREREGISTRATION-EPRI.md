@@ -209,3 +209,36 @@ deviation criteria of claim 9; time series of load and solar output (one
 light-load hour stands for the year, as in claims 1-9); and the full load
 shapes of J1, K1 and M1, which EPRI published outside the repository and which
 are therefore an assumption here, evaluated at three levels.
+
+## Amendment before the data were committed (everything above is unchanged)
+
+**What happened.** The nodal run for J1 with its banks and regulators as
+modeled, at the 30% reference level, stopped with an error at bus `b18902`:
+OpenDSS reported "Max Control Iterations Exceeded" at the search's upper bound,
+20 times the allowance. The registered rule counts a control loop that does
+not settle as a violation, and the registered `DSSFeeder.check` meant to apply
+it, by comparing the control iteration count against the cap. But
+DSS-Extensions raises an exception when the cap is reached instead of
+returning, so that comparison never ran and the run stopped instead.
+
+**The change.** `check` now catches that one error number (485) and returns
+non-convergence; any other OpenDSS error still stops the run. A test pins the
+registered source with exactly this edit applied and nothing else, and another
+checks that a different error number still raises.
+
+**What was known when it was made.** This is not blind. The distributed
+results, the nodal results for ckt5, ckt7, ckt24, K1 and M1, and two of J1's
+four nodal runs had been computed and summarized. None of those can change: the
+error was never raised while they were computed, or the run would have stopped,
+so the new branch never executes for them, and tests reproduce stored rows
+from the amended code. It applies to the 267 buses of J1's modeled run not yet
+computed and to J1's banks-out run at 55%, which were computed after this
+commit, one run per process; a row does not depend on what was computed before
+it (the design above, and tested).
+
+**At the bus that stopped the run**, the only size that failed to settle was
+the upper bound itself, where voltage already binds far below it, so the
+hosting capacity there is the voltage limit, 2.5 times the allowance. Raising
+the cap from 200 to 2,000 iterations did not let that size settle either: the
+controls hunt rather than converge slowly. The non-convergence counts are
+reported in FINDINGS claim 10, as registered.

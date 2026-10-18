@@ -57,6 +57,8 @@ UNBOUNDED_AMPS = 9999.0
 # 10:00 to 14:00.
 DAY_HOURS = (10, 11, 12, 13)
 CAP_CONFIGS = ("modeled", "fixed", "none")
+# OpenDSS error number for "Max Control Iterations Exceeded".
+MAX_CONTROL_ITERATIONS_ERROR = 485
 
 
 def _dss():
@@ -536,7 +538,15 @@ class DSSFeeder:
 
     def check(self) -> tuple[bool, str]:
         dss = _dss()
-        dss.Solution.Solve()
+        try:
+            dss.Solution.Solve()
+        except Exception as exc:
+            # DSS-Extensions raises, rather than returning, when the control
+            # loop hits its iteration cap; the registered rule counts that as
+            # non-convergence (docs/PREREGISTRATION-EPRI.md, amendment).
+            if exc.args[:1] != (MAX_CONTROL_ITERATIONS_ERROR,):
+                raise
+            return False, "nonconvergence"
         if not dss.Solution.Converged():
             return False, "nonconvergence"
         if dss.Solution.ControlIterations() >= dss.Solution.MaxControlIterations():
