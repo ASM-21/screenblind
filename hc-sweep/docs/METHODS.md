@@ -37,8 +37,8 @@ nothing.
 
 This repo therefore models the substation two ways, as an explicit switch:
 
-- **regulated** (default): ideal slack. Defensible — an LTC genuinely does
-  absorb source strength — but source strength then has *zero* effect.
+- **regulated** (default): ideal slack. Defensible, since an LTC genuinely does
+  absorb source strength, but source strength then has *zero* effect.
 - **explicit source impedance**: the impedance implied by `sc_mva` becomes a
   real branch. Source strength recovers a modest effect (1.23x over the full
   range), still well short of line length (1.8x).
@@ -322,7 +322,9 @@ over V^2. When the substation sits at 1.05 the margin is zero and the line's
 resistance appears in both the drop and the rise, so it cancels and leaves
 (m / 0.15) c (1 + X/R tan phi): length, conductor size and source strength
 drop out. The linearization ignores the line's reactive consumption I^2 X,
-which only ever pulls voltage down, so the estimate errs low.
+which only ever pulls voltage down, so on a balanced feeder the estimate errs
+low. On an unbalanced one it need not: claim 10 found one phase rising up to
+23% faster than positive-sequence resistance predicts, enough to overshoot.
 
 **Why a concentrated injection can host more than a spread one.** On three
 feeders the end project hosts more than uniform generation, and binds
@@ -410,12 +412,107 @@ the first crossing, so they cannot skip one.
 
 
 
+## EPRI's test circuits (claim 10)
+
+Pre-registered in `docs/PREREGISTRATION-EPRI.md` with the same discipline as
+claims 8 and 9, plus one thing they did not need: a pinned external source.
+`tools/fetch_epri.py` clones the DSS-Extensions mirror of the OpenDSS
+repository at one commit and checks every file against
+`data/epri_manifest.sha256`; CI and `verify_all.sh` run it before the tests.
+
+**The harness** (`dssfeeder.py`) is a second power-flow engine, not a second
+search. OpenDSS solves the circuit through OpenDSSDirect.py; the search is the
+same bisection and first-violation scan as claims 1-9. Before it touched an
+EPRI circuit it had to reproduce pandapower on synthetic feeders written as
+OpenDSS circuits: on the 8 sampled feeders the tests check, under both
+substation models, hosting capacity agrees to 2 kW and the binding limit
+exactly. Regulators and switched banks act in OpenDSS's static control mode,
+and every evaluation first restores the device state the light-load case
+settled to, so a result never depends on which sizes were tried before it.
+The power flow itself starts from the previous solution, so a size at the
+boundary can read a few millionths of a per unit differently depending on
+what was solved before it; that is well under the search's tolerance and
+never changes a binding limit. Each circuit is compiled from a scratch copy,
+because OpenDSS writes files beside the circuit it reads (ckt24's regulator
+logs to a CSV), which would break the byte-for-byte manifest.
+
+**What the dry runs changed, before registration.** The harness was developed
+on IEEE's 13, 34 and 123 node feeders, which are not in the study. The first
+version of claim 8's estimate stopped walking toward the source at the
+nearest regulator and overshot the power flow on most voltage-limited buses
+of the 34 and 123 node feeders, because export through a regulator raises the
+buses upstream of it; the registered version holds every device and walks to
+the source. A test also caught a bank its control had switched off staying
+off after the device state was restored: the control opens the bank's
+terminal rather than changing its step, so restoring now closes the terminal
+too.
+
+**One amendment, after the runs began and before the data were committed.**
+DSS-Extensions raises an exception when a control loop reaches its iteration
+cap, where the registered code expected to read the iteration count, so J1's
+run with its banks and regulators as modeled stopped at one bus. The fix
+counts that as non-convergence, the registered rule, and catches no other
+error. The registration records what had been computed by then and why none
+of it could change; a test pins the edit. In the event it decided one result
+of 4,848, in a sensitivity run no prediction scores; everywhere else, every
+size that failed to settle was above one that had already violated a
+limit.
+
+**Running it.** About an hour on two processes. J1's last two runs were split
+across two processes by bus, which changes nothing a row depends on.
+
+**Auditing it.** The harness ends every search with the first-violation scan
+the claim 1-8 audit motivated, so re-walking the scan's own 24 points would
+find nothing by construction. `tools/audit_epri.py` walks 48, half of them
+between the scan's, plus the golden-section refinement, on every result a
+skipped violation could hide a failure behind: every valid distributed
+result, and every banks-out bus at the reference level that is
+voltage-limited or within 2x of its allowance, 618 in all. It also walks
+every distributed result and every banks-out bus from zero to its allowance,
+1,626 in all, because a grid that scales with hosting capacity steps past the
+allowance in two on a circuit hosting 20 times it. It found 12 skipped
+violations, every one on a circuit with a substation tap changer that acts
+only once its own bus leaves its band: ckt24 with its fixed banks, where the
+far end overshoots for 0.7 MW before the tap changer steps, and J1. The scan's
+24 points are too coarse for a saw-tooth that narrow, and no fixed grid is
+sure to resolve one; what protects the verdicts is the walk to the
+allowance, which found nothing the results did not already report. Each
+skipped result was searched again with the registered search, its ceiling at
+the first violation the audit found, then audited again until it passed, and
+patched in place, three cells each, logged in `epri_corrections.csv`.
+`tools/audit_epri.py --check` runs in CI. Another 20 flags sat at the stored
+capacity itself, within one search tolerance of it and at most 0.00007 pu over
+1.05: the boundary the search converged to, inside OpenDSS's own convergence
+tolerance of 0.0001 pu, not a skipped violation.
+
+**Exploratory parts, all after scoring.** `tools/run_epri_explore.py
+--pockets` finds every step-down transformer on a feeder, the load behind
+it, and the line-section allowance it implies, then tests every failing bus
+against the section 2.1 eligibility table (circuit miles from the substation's
+low side, primary lines only) and screen 2.2.1.4 (fault current from an
+OpenDSS fault study with loads and banks disabled). `--phase-rise` connects a
+200 kW balanced project at each voltage-limited bus and compares each phase's
+rise there with the positive-sequence prediction the estimate uses.
+`--tap-path` traces ckt24's highest voltage and tap position every 50 kW, with
+its banks in and out, to show the window the registered search skipped.
+
 ## Next
 
-- **EPRI's public test circuits.** J1, K1, M1, Ckt5, Ckt7 and Ckt24 derive from
-  real utility feeders, ship with OpenDSS under a BSD license, and carry
-  regulators and capacitor banks, several fixed. Running claims 1, 6 and 8 on
-  them is the first test of this repo outside its synthetic parameter box.
+- **Customer secondaries on EPRI's circuits.** The one published study of a
+  shared circuit (Dalal et al., J1) counts them and finds the screen's margin
+  far thinner than claim 10 does. The circuits model service transformers,
+  with most loads on their low side; the harness leaves those buses
+  unchecked to stay comparable with the synthetic model.
+  Checking them is the largest remaining gap between this repo and practice.
+- **Claim 9's deviation criteria on EPRI's regulated circuits.** J1 has an LTC
+  and eight line regulators; a 2012 EPRI study of a feeder with three
+  regulator sets found it below the screen once thresholds were adjusted at
+  regulator nodes. Pre-register it like claim 9.
+- **A power-flow-free estimate that survives unbalance.** Claim 8's estimate
+  misses on ckt5 because one phase rises faster than positive-sequence
+  resistance predicts. The phase impedances along the path would give the
+  worst phase's rise without a power flow; whether that is enough is testable
+  on all six circuits.
 - **Regulators placed where they are needed.** Claim 9's sharpest result,
   11 of 12 feeders that need their regulator falling below the screen, rests
   on twelve feeders and was found after scoring. A sample built the way

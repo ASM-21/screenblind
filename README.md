@@ -15,7 +15,7 @@ claim was wrong."
 
 | Study | Question | Verdict |
 |---|---|---|
-| [`hc-sweep`](hc-sweep/) | Does the SGIP Fast Track 15% screen block generation a feeder could host? | Conservative in every sampled feeder; **defeated where light-load voltage headroom is thin, or by a regulator's own band** |
+| [`hc-sweep`](hc-sweep/) | Does the SGIP Fast Track 15% screen block generation a feeder could host? | Conservative in every sampled feeder and on six circuits derived from real ones; **defeated where light-load voltage headroom is thin, or by a regulator's own band** |
 | [`carbon-signal-atlas`](carbon-signal-atlas/) | Does shifting load on a published carbon signal cut emissions? | Claim **falsified** as a universal: it backfires in most regions, not all |
 | [`tariff-explorer`](tariff-explorer/) | How much of solar's bill value is the panels vs the tariff? | Mostly the **tariff**: $772/yr on identical hardware |
 
@@ -46,7 +46,12 @@ whose substation runs at the top of the voltage band, where a pre-registered
 search found one at 0.68x that none of Fast Track's other screens catch. The
 screen larger projects face next, supplemental review's 100%-of-minimum-load
 test, holds without fixed banks and is markedly more fragile with them: the
-concern utilities raised when FERC adopted it in 2013. Along the way, two
+concern utilities raised when FERC adopted it in 2013. On six public test
+circuits EPRI derived from real utility feeders, unbalanced and with laterals,
+a pre-registered test found the screen conservative for generation spread
+across every feeder, lowest 3.96x on primary voltages; a single project beat
+its feeder-wide reading only behind one circuit's step-down transformers,
+where its own per-section wording catches it. Along the way, two
 pandapower parameters (`s_sc_max_mva`, and a transformer's `tap_changer_type`)
 turned out to be silently ignored by the power flow, so a model can appear to
 vary source strength or tap position while varying nothing at all.
@@ -128,6 +133,10 @@ method gets the same treatment: every hosting capacity in `hc-sweep` comes
 from bisection, which can skip a violation when voltage is not monotonic in
 project size, so an audit re-walked all 1,640 stored results from zero output.
 It found one, and the searches now return the first violation by construction.
+On the real circuits the same audit found another kind: a substation tap
+changer that lets voltage overshoot before it taps, inside a window narrower
+than the search's own scan. That result was corrected and the audit now runs
+in CI for both.
 
 ## Provenance and limits
 
@@ -135,18 +144,18 @@ Everything runs offline and reproduces from the committed data and fixtures.
 `carbon-signal-atlas` uses real measured grid data from
 [CarbonCast](https://github.com/carbonfirst/CarbonCast) (Apache-2.0,
 redistributed under `carbon-signal-atlas/NOTICE`). `hc-sweep` is simulation on
-synthetic feeders. `tariff-explorer` uses synthetic tariffs in the real URDB
+synthetic feeders and on EPRI's public test circuits (BSD license, fetched at
+a pinned commit and checked byte for byte, not redistributed). `tariff-explorer` uses synthetic tariffs in the real URDB
 record format, so the mechanisms transfer but the dollar figures are not any
 specific utility's rates.
 
 The shared blocker: LBNL, PJM Data Miner, EIA, OpenEI URDB, OEDI and ENTSO-E
-all returned HTTP 403 at the egress proxy of the environment this was built
-in, last checked on 8 October 2026. That is what stands between these studies
+were all refused at the egress proxy of the environment this was built in,
+last checked on 18 October 2026. That is what stands between these studies
 and interchange data, nodal prices, live tariffs and large synthetic feeder
-sets. One gap has an open door: EPRI's test circuits, derived from real
-utility feeders and published with OpenDSS, are reachable through git, and
-running `hc-sweep` on them is the next study. Each study states its own
-version of this under "Open blocker."
+sets. EPRI's test circuits, reachable through git, were the one open door,
+and `hc-sweep` now runs on them. Each study states its own version of this
+under "Open blocker."
 
 ## Attribution
 

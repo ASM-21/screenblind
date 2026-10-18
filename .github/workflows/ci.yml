@@ -44,6 +44,8 @@ jobs:
           # Every stored hosting capacity was re-walked for a violation its
           # bisection skipped; a result that still skips one cannot land.
           python tools/apply_audit.py --check
+          # The same for claim 10's results on EPRI's circuits.
+          python tools/audit_epri.py --check
 
       - name: carbon-signal-atlas tests and claim guard
         working-directory: carbon-signal-atlas
@@ -84,7 +86,8 @@ jobs:
                        && python tools/make_regulator_figures.py \
                        && python tools/make_capbank_figures.py \
                        && python tools/make_siting_figures.py \
-                       && python tools/make_deviation_figures.py)
+                       && python tools/make_deviation_figures.py \
+                       && python tools/make_epri_figures.py)
           (cd carbon-signal-atlas && PYTHONPATH=src python tools/make_figures.py)
           (cd tariff-explorer && PYTHONPATH=src python tools/make_figures.py)
           git diff --exit-code --stat -- '*/figures/*.png' \

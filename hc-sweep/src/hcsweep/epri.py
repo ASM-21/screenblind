@@ -312,3 +312,19 @@ def epri_stats(dist: pd.DataFrame, nodal: pd.DataFrame) -> dict:
     out["dist_nonconvergence"] = int((dist["binding"] == "nonconvergence").sum())
     out["nodal_nonconvergence"] = int((nodal["binding"] == "nonconvergence").sum())
     return out
+
+
+# ------------------------------------------------- the audit (not registered)
+def skipped_violations(audit: pd.DataFrame) -> pd.DataFrame:
+    """Rows of an audit file (`tools/audit_epri.py`) whose walk found a violation
+    more than one search tolerance below the stored hosting capacity. Added
+    after the results, for the exploratory audit; it scores nothing registered.
+
+    A flag closer than that is the boundary the search converged to: OpenDSS
+    solves to 1e-4 pu, starting from the previous solution, so a size called
+    feasible can read slightly over 1.05 pu when solved again."""
+    hosting = pd.to_numeric(audit["hosting_kw"])
+    tol = TOL_ALLOWANCE * hosting / pd.to_numeric(audit["ratio"])
+    first = pd.to_numeric(audit["first_fail_kw"], errors="coerce")
+    flag = audit["skipped_violation"].astype(str) == "True"
+    return audit[flag & (first < hosting - tol)]

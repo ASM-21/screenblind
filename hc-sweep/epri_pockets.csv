@@ -1,0 +1,3 @@
+circuit,transformer,kva,kv_high,kv_low,area_buses,area_three_phase_buses,area_loads,area_peak_kw,section_allowance_kw,feeder_allowance_kw,failing_buses_inside
+ckt24,transformer.step_05410_a1,2500.0,34.5,13.2,200,16,137,739.2756868811936,110.89135303217903,4144.93703382767,16
+ckt24,transformer.step_05410_a2,2500.0,34.5,13.2,199,11,138,503.2637226564796,75.48955839847194,4144.93703382767,11

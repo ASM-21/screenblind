@@ -52,6 +52,10 @@ for repo in "${REPOS[@]}"; do
     ( cd "$ROOT/$repo" && "$PY" "$audit" --check 2>&1 | grep -v numba ) \
       || FAILED+=("$repo:audit")
   fi
+  if [ -f "$ROOT/$repo/tools/audit_epri.py" ]; then
+    ( cd "$ROOT/$repo" && "$PY" tools/audit_epri.py --check 2>&1 | grep -v numba ) \
+      || FAILED+=("$repo:audit-epri")
+  fi
 done
 
 echo
@@ -73,7 +77,8 @@ if [ "${SKIP_FIGURES:-0}" != "1" ] && [ -d "$ROOT/.git" ]; then
       && "$PY" tools/make_regulator_figures.py >/dev/null 2>&1 \
       && "$PY" tools/make_capbank_figures.py >/dev/null 2>&1 \
       && "$PY" tools/make_siting_figures.py >/dev/null 2>&1 \
-      && "$PY" tools/make_deviation_figures.py >/dev/null 2>&1 ) || FAILED+=("figures:hc-sweep")
+      && "$PY" tools/make_deviation_figures.py >/dev/null 2>&1 \
+      && "$PY" tools/make_epri_figures.py >/dev/null 2>&1 ) || FAILED+=("figures:hc-sweep")
   ( cd "$ROOT/carbon-signal-atlas" && PYTHONPATH=src "$PY" tools/make_figures.py >/dev/null 2>&1 ) \
       || FAILED+=("figures:carbon-signal-atlas")
   ( cd "$ROOT/tariff-explorer" && PYTHONPATH=src "$PY" tools/make_figures.py >/dev/null 2>&1 ) \

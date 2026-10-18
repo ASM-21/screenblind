@@ -3,19 +3,21 @@ message: "If you use these findings, please cite this repository."
 title: "hc-sweep: auditing the Fast Track hosting-capacity screen against a feeder population"
 abstract: >-
   Population-scale audit of the SGIP Fast Track 15%-of-peak DER interconnection
-  screen (section 2.2.1.2) on synthetic radial feeders: conservative in every
-  sampled feeder, and defeated only where light-load voltage headroom is thin,
-  under a fixed capacitor bank or with one project at the feeder end. Two
-  pre-registered tests; every bisected hosting capacity audited for skipped
-  violations.
+  screen (section 2.2.1.2) on synthetic radial feeders and on EPRI's six public
+  test circuits derived from real utility feeders: conservative in every
+  sampled feeder and, for generation spread across the feeder, on all six
+  circuits; defeated where light-load voltage headroom is thin, under a fixed
+  capacitor bank or with one project at the feeder end, and on real topology
+  behind a step-down transformer read feeder-wide. Four pre-registered tests;
+  every hosting capacity audited for skipped violations.
 authors:
   - family-names: "Morrissey"
     given-names: "Andrew"
     orcid: "https://orcid.org/0009-0004-8758-2687"
 license: Apache-2.0
 repository-code: "https://github.com/ASM-21/grid-lab-audits/tree/main/hc-sweep"
-version: "1.1.0"
-date-released: "2026-10-08"
+version: "1.2.0"
+date-released: "2026-10-18"
 keywords:
   - distribution-grid
   - hosting-capacity
@@ -23,6 +25,8 @@ keywords:
   - interconnection
   - fast-track
   - pandapower
+  - opendss
+  - epri-test-circuits
   - power-systems
   - volt-var
   - ieee-1547

@@ -5,11 +5,14 @@ stated once, below, and apply to every claim.
 
 ## Scope conditions (apply to all claims)
 
-Balanced three-phase radial 12.47 kV distribution feeders, 2-22 km trunk,
-50-600 MVA source, 1.5-14 MW peak load, 336-477 ACSR-class mains, uniform to
-head-weighted load distribution. DER spread along the trunk (claims 1-7) or
-sited as one project at the feeder end (claim 8). Synthetic feeders, not
-utility models. Hosting capacity evaluated at minimum daytime
+**Claims 1-9:** balanced three-phase radial 12.47 kV distribution feeders,
+2-22 km trunk, 50-600 MVA source, 1.5-14 MW peak load, 336-477 ACSR-class
+mains, uniform to head-weighted load distribution. DER spread along the trunk
+(claims 1-7) or sited as one project at the feeder end (claim 8). Synthetic
+feeders, not utility models. **Claim 10:** six public test circuits EPRI
+derived from real utility feeders, unbalanced, with laterals, regulators and
+capacitor banks, checked on the primary only. **All claims:** hosting
+capacity evaluated at minimum daytime
 load, which is the binding condition for overvoltage. ANSI C84.1 Range A
 voltage limits, 100% conductor ampacity. Claims 1-8 count those two limits,
 steady-state overvoltage and thermal loading; claim 9 adds the
@@ -18,8 +21,9 @@ are not counted anywhere. Reverse power flow is reported but
 excluded from the headline, since on a radial feeder it collapses to minimum
 daytime load and is a property of the load profile, not the feeder.
 
-Outside this box the claims say nothing: not meshed networks, not single-phase
-or unbalanced laterals, not several projects at different points.
+Outside this box the claims say nothing: not meshed networks, not customer
+secondaries, not several projects at different points, and, outside claim 10,
+not single-phase or unbalanced laterals.
 
 ## What would falsify the argument
 
@@ -31,7 +35,11 @@ rescoped in place accordingly rather than withdrawn, because every
 counterexample shares one measurable condition. **A second route was found by
 a pre-registered search** (claim 8): with the generation moved into one
 project at the far end, no bank is needed. Both routes run through the same
-quantity, light-load voltage headroom, which the screen never looks at.
+quantity, light-load voltage headroom, which the screen never looks at. **A
+third route turned up on real topology** (claim 10): a step-down transformer
+inside the feeder, rated below the feeder-wide allowance. It is thermal, not
+headroom, and the screen's own per-section wording and the eligibility table
+both catch it.
 
 ---
 
@@ -43,7 +51,9 @@ Median hosting-capacity-to-allowance ratio 8.03x, minimum 2.30x, maximum
 *Rests on:* the parameter box above. *Reproduce:* `python tools/run_sweep.py
 --tag regulated --target 150 --chunk 50`, then `tools/check_claims.py`.
 *Prior art:* EPRI (2013), Sandia/EPRI 16-feeder study; this is the population
-distribution, not the effect. See LITERATURE.md.
+distribution, not the effect. See LITERATURE.md. *Tested on real topology in
+claim 10:* held on all six EPRI circuits at every minimum-load level tried,
+lowest 3.96x, on primary voltages only.
 
 **Claim 2. Directed search does not find a counterexample either, with
 generation spread along the trunk.** *Rescoped in place, as claim 8's
@@ -140,7 +150,9 @@ banks cause overvoltage on sunny, low-load afternoons, and that the remedy is
 switched control, is established practice (see LITERATURE.md). The link to the
 15% screen, and the headroom condition, were not found in one targeted search.
 *Falsified by:* a feeder with at least 1% light-load headroom where a fixed
-bank still makes the screen permissive. *Not modeled:* time delays and
+bank still makes the screen permissive. *On EPRI's circuits (claim 10)* no bank
+configuration made the screen permissive at all, so the threshold went
+untested on real topology. *Not modeled:* time delays and
 hysteresis in real capacitor controllers, multiple banks, and unbalanced
 switching.
 
@@ -235,7 +247,11 @@ of Fast Track's other screens catches it; reading the screen per line section,
 as its text says, does.** *Pre-registered: the design and five predictions
 were committed before any end-siting data existed
 (docs/PREREGISTRATION-SITING.md). Tests check that the registration precedes
-the data and that the scoring code has not changed since.*
+the data and that the scoring code has not changed since.* *Rescoped in place,
+as claim 10's registration required: it holds for a single-voltage trunk. On
+EPRI's ckt24 a single project also fails behind a step-down transformer, a
+thermal route this trunk cannot have, and on unbalanced ckt5 the
+power-flow-free test below overshot.*
 
 Claims 1-7 spread generation along the trunk. Here the same 300 feeders host it
 as one project at the far end, the placement the uniform model is kindest to,
@@ -284,7 +300,10 @@ anywhere at 5-15 kV, 3 MW near the substation on a mainline).
   headroom at its point of interconnection. That comparison sorts all 300
   sampled feeders and the counterexample correctly, and the hosting capacity
   it implies was never above the power flow's in 283 voltage-limited cases
-  (median 6.8% below, worst 30.0% below), so it errs in the safe direction.
+  (median 6.8% below, worst 30.0% below), so on these balanced feeders it
+  errs in the safe direction. On EPRI's unbalanced ckt5 it did not, because
+  one phase rises faster than the positive-sequence resistance predicts
+  (claim 10).
 - **P7 failed, and why.** At k = 2.0 the fault-current screen is tighter than
   the 15% screen on 2 of 300 feeders, both under the regulated substation
   model. The registered arithmetic assumed that serving peak load within ANSI
@@ -374,6 +393,165 @@ where regulator deviation leaves the screen conservative on most of them.
 *Not modeled:* regulator bands other than 1.25% (the limit scales with the
 band); several regulators; line-drop compensation; time delays; unbalance.
 
+**Claim 10. On six circuits derived from real utility feeders, the screen
+stays conservative for generation spread across the feeder, and a single
+project defeats it only behind a step-down transformer, where Fast Track's
+other rules catch it. Claim 8's power-flow-free test is not safe there.**
+*Pre-registered (docs/PREREGISTRATION-EPRI.md); five of seven predictions
+held. One amendment, made before the data were committed and recorded in the
+registration, counts a control loop that hits its iteration cap as a
+violation, which is the registered rule; it decided one result, in a run no
+prediction scores.*
+
+Claims 1-9 rest on a synthetic box. EPRI distributes six test circuits derived
+from real utility feeders with OpenDSS, under a BSD license: unbalanced, with
+single-phase laterals and service transformers, and with regulators and
+capacitor banks under the controls their owners configured. Each was run
+through an OpenDSS harness that reuses the audited search and reproduces
+pandapower to 2 kW on synthetic feeders. Voltage is checked on the primary
+only, as in the synthetic model; customer secondaries are out. J1, K1 and M1
+ship flat load shapes, so their minimum daytime load is an assumption, 30% of
+peak, with 20% and 55% as sensitivity; the other three use their own yearly
+shapes.
+
+| Circuit | Light-load headroom, banks out | Spread with load, banks out | Banks as modeled | One project, lowest bus | Estimate above the power flow |
+|---|---|---|---|---|---|
+| ckt5 | 0.75% | 3.96x | 3.96x | 1.20x of 203 buses | 43 of 176 buses |
+| ckt7 | 2.12% | 7.70x | 7.70x | 4.68x of 200 buses | 0 of 1 bus |
+| ckt24 | 0.56% | 5.80x | 2.51x | 0.70x of 379 buses | 0 of 41 buses |
+| J1 | 0.99% | 6.69x | 3.61x | 1.59x of 347 buses | 0 of 244 buses |
+| K1 | 2.41% | 10.01x | 10.99x | 3.80x of 204 buses | 0 of 62 buses |
+| M1 | 3.62% | 19.80x | 16.62x | 8.42x of 261 buses | 0 of 35 buses |
+
+Ratios are hosting capacity over the 15% allowance; the last column counts
+voltage-limited buses, the only ones the estimate speaks to.
+
+| Prediction | Registered | Result | Verdict |
+|---|---|---|---|
+| P12. Generation spread with load, banks out: conservative everywhere | every valid case | 12 of 12; floor 3.96x | held |
+| P12b. Median across circuits, reference level | below 8.03x | 7.20x | held |
+| P13. Every permissive case has under 1% light-load headroom | all of them | no permissive case among 32 | held, untested |
+| P13b. ckt7's voltage-controlled banks move hosting capacity | under 1% | 0.0%, thermal both ways | held, weakly |
+| P14. One project at the feeder-wide allowance is hostable at every three-phase primary bus | all 1,594 | 27 below 1x, all on ckt24 | **failed** |
+| P15. Estimate above the power flow, share of voltage-limited buses | at most 5% per circuit | 24.4% on ckt5 | **failed** |
+| P15b. Median estimate error, ckt5 and ckt7 | -20% to 0 | -16.4% | held |
+
+- **Spread across the feeder, the screen held on every circuit (P12, P12b).**
+  Banks out, every case was conservative at every minimum-load level tried.
+  The floor is ckt5, the circuit with no regulating device and its source held
+  at 1.05 pu; the median at the reference level, 7.20x, sits below claim 1's
+  8.03x, as single-phase laterals were expected to make it; the ceiling is
+  24.52x, M1 at 55%. Every value lies inside claim 1's synthetic range.
+- **Claim 6 was not tested, in either direction (P13, P13b).** No bank
+  configuration at any level made the screen permissive, so its 1% headroom
+  condition was never exercised: P13 held because nothing reached it. With
+  every bank forced into service, ckt5 and J1 overvolt at light load with no
+  generation at all, 4 of 12 such cases, the misapplied-bank class claim 6
+  excluded. P13b held only weakly: on ckt7 a thermal limit binds first with or
+  without its voltage-controlled banks, so they never got to matter. Fixed
+  banks did cost hosting capacity, as claim 6 found, without making the screen
+  permissive. As EPRI configured them, J1's banks (two fixed, three
+  voltage-controlled) cost it 46% at 30% minimum load and 18% at 20%, and
+  nothing at 55%; ckt24's three fixed banks cost it 57%, a figure the audit
+  below uncovered.
+- **A single project failed on one circuit, by a route claim 8 could not have
+  (P14).** All 27 failures are on ckt24 and all are thermal: 13.2 kV areas
+  served from the 34.5 kV feeder through two 2,500 kVA step-down
+  transformers. Each failing bus hosts 2,894 to 2,914 kW against a feeder-wide
+  allowance of 4,145 kW. With banks as modeled, the same 27 buses fail and no
+  others. The expectation stated with the registration, that ckt5 would be
+  where it failed, was wrong: ckt5 came closest among voltage-limited
+  circuits and held.
+- **Fast Track's other rules catch it, unlike claim 8's counterexample
+  (exploratory).** Read per line section, with the step-down transformer as
+  the boundary, each area's own allowance is 75 to 111 kW. The eligibility
+  table caps a 13.2 kV project at 2 MW, since these buses are 3.6 to 3.8
+  circuit miles out, beyond the 3 MW tier's 2.5. The fault-current screen
+  catches it at inverter fault multiples of 1.5 and above, not at 1.1. So the
+  failure is real for the 15% screen read feeder-wide, a distinction the
+  single-voltage synthetic trunk never forced, and is not a Fast Track
+  failure.
+- **The power-flow-free estimate is not safe on unbalanced topology (P15,
+  P15b).** On ckt5, the one circuit with no regulating device and enough
+  voltage-limited buses to score, it exceeded the power flow at 43 of 176,
+  by up to 4.2%. Everywhere else it never did, 0 of 383, but only because
+  holding regulators and tap changers where they sat makes it loose: a median
+  75% low on J1 and 68% on ckt24. At ckt24's failing buses it flagged all 27
+  and no other bus on that circuit, but through voltage rather than the
+  transformer rating that binds: the right answer for the wrong reason.
+- **Why it misses (exploratory).** A balanced project on an untransposed,
+  unbalanced circuit raises one phase faster than positive-sequence
+  resistance predicts. On ckt5 the worst phase rises 1.06x to 1.23x the
+  prediction (median 1.11x), while the average phase matches it (1.00x).
+  Dividing each bus's estimate by its own worst-phase factor removes every
+  miss on every circuit. Measuring that factor takes a power flow or the
+  circuit's phase impedances, so this repairs the explanation, not yet the
+  test.
+- **The audit found twelve results that skipped a violation, and none that
+  moves a verdict (exploratory).** `tools/audit_epri.py` re-walked 618 results
+  at 48 sizes each, half of them between the search's own scan points, and
+  walked every distributed result and every banks-out bus at the reference
+  level from zero to its allowance, 1,626 in all. The worst skip is ckt24 with
+  its fixed banks (two results, as modeled and fixed, which are the same
+  circuit): spread generation takes the far end over 1.05 pu at 10.4 MW, and
+  the substation tap changer, which holds only its own bus inside a 3 V band,
+  steps down only at 11.1 MW and pulls voltage back under. With the banks out
+  it steps at 3.15 MW and 8.35 MW, and no window opens. The registered
+  search's scan stepped about 1 MW at that scale and landed beyond the window,
+  at 24.3 MW. The rest are on J1, where nine regulating devices make the same
+  saw-tooth: 10 results, each moved by 2% to 16%. All twelve were searched
+  again below the violation the audit found, audited again, and patched in
+  place, three cells each, logged in `epri_corrections.csv`; the table above
+  uses the corrected values. The walk found no failure below an allowance
+  that the results did not already report.
+- **A control loop that failed to settle decided one result of 4,812 nodal**
+  and 0 of 36 distributed: J1, banks out at 55% minimum load, a sensitivity
+  run no prediction scores, where the bus hosts 18.18x its allowance before
+  its regulators stop settling. Everywhere else a smaller size had already
+  violated a limit, so no verdict depends on how non-convergence is counted.
+
+*Consequences, as registered.* P12 held, so claim 1 gains its first support on
+real topology, stated with its limits: six circuits, primary voltages only.
+P13 held untested, so claim 6's threshold remains a synthetic result. P14
+failed, so claim 8 is rescoped in place to a single-voltage trunk; the failing
+buses had 0.72% to 0.85% light-load headroom at the point of interconnection,
+and the estimate flagged every one, for the reason above. P15 failed, so the
+README no longer describes the estimate as erring in the safe direction, and
+claim 8's bullet is rescoped in place to balanced feeders.
+
+**What the literature changes (LITERATURE.md).** Every ratio here is an upper
+bound on what a study counting customer secondaries would find. The one
+published hosting capacity on a shared circuit, Dalal et al. on J1, counts
+secondaries and J1's existing PV: 2.11 MW in all, 19.3% of a 10.95 MW peak
+that includes the 5 MW aggregate load. On their definitions the screen allows
+1.64 MW, so it is conservative there too, but at 1.29x, against 3.61x here for
+J1 as modeled. And P12 counts overvoltage and thermal limits only: Rylander and
+Smith (EPRI, 2012) found a 12.5 kV feeder with three sets of line regulators
+hosting 7% to 11% of peak once overvoltage thresholds were adjusted at
+regulator and capacitor nodes, the same direction as claim 9.
+
+![On six EPRI circuits: spread generation stays conservative everywhere; single projects fail only behind ckt24's step-down transformers](figures/14_epri.png)
+
+![The power-flow-free estimate against the power flow: safe where regulators are held, not on unbalanced ckt5](figures/15_epri_estimate.png)
+
+*Rests on:* claims 1, 6 and 8; EPRI's circuits at a pinned commit, checked byte
+for byte; one light-load hour standing for the year. *Reproduce:*
+`python tools/fetch_epri.py`, then `python tools/run_epri.py --part
+distributed`, `--part nodal` (about an hour) and `--part merge`; the audit
+and its corrections with `python tools/audit_epri.py --circuit <name>` for
+each circuit, then `--merge --correct`; exploratory parts with
+`python tools/run_epri_explore.py --pockets --phase-rise --tap-path`.
+*Prior art:* the circuits are EPRI's; hosting capacity on J1 is Dalal et al.;
+none of the six had been tested against the 15% screen in anything found
+(LITERATURE.md). *Falsified by:* a circuit derived from a real feeder where,
+with banks out and generation spread with load, the 15% screen admits more
+than the feeder can host; or one where the per-section reading and the
+eligibility table together admit a single project its bus cannot host.
+*Not modeled:* customer secondaries and service transformer limits;
+single-phase projects; several projects at once; claim 9's deviation
+criteria, which the regulated circuits invite; time series; and the DPV
+circuits' own load shapes, published outside the repository.
+
 ---
 
 ## Provenance
@@ -382,6 +560,9 @@ Every number above is recomputed from the results CSVs by
 `tools/check_claims.py`, which fails the build on drift. Every stored hosting
 capacity was re-walked from zero output for a violation the bisection skipped
 (`tools/audit_bisection.py`); the one found was corrected by fixing the method,
-and CI fails if any stored result still skips one (docs/METHODS.md). Results files,
+and CI fails if any stored result still skips one (docs/METHODS.md). Claim
+10's results on EPRI's circuits get a denser audit of their own
+(`tools/audit_epri.py`), which found and corrected 12 more, logged in
+`epri_corrections.csv`, with the same CI check. Results files,
 commit and environment are recorded in the repo; `verify_all.sh` at the bundle
 root reruns everything from a clean venv.

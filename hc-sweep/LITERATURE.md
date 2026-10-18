@@ -220,3 +220,74 @@ what such a study measures directly.
 deviation binds, or the split between feeders that need their regulator and
 feeders that do not. One targeted search is not a review.
 
+
+
+## EPRI's test circuits (added after FINDINGS claim 10 was measured)
+
+Searched after claim 10 was scored, for published results on the same six
+circuits and for anything in the screen's text that would catch ckt24's
+failures. Queries covered each circuit by name with "hosting capacity" and
+"15% rule", EPRI's stochastic hosting-capacity reports, and the full Fast
+Track screen list.
+
+**What the search changed.**
+
+1. **Every ratio in claim 10 is now stated as an upper bound.** Dalal,
+   Sondharangalla, Ayyanar and Pal, "Improving photovoltaic hosting capacity
+   of distribution networks with coordinated inverter control: a case study of
+   the EPRI J1 feeder", *IET Renewable Power Generation* 19(1), 2025,
+   doi:10.1049/rpg2.13181 (preprint arXiv:2311.02793), is the one published
+   hosting capacity found on any of the six. They keep J1's existing 1,813.6 kW
+   of PV, add 10 kW residential units at random, hold regulator and capacitor
+   settings fixed per month, and count violations on the secondary as well as
+   the primary, where they report about half occur. In their worst month, at
+   unity power factor, J1 hosts 2.11 MW in all, 19.3% of a 10.95 MW peak that
+   includes J1's 5 MW aggregate load, and 1.88 MW with the new PV at the far
+   end. On their definitions the 15% screen allows 1.64 MW, so it is
+   conservative there too, at 1.29x and 1.15x, against 3.61x in claim 10 for J1
+   as modeled. The two studies differ in four ways at once (secondaries,
+   existing PV, time series, device settings), so this bounds the effect of
+   leaving secondaries out rather than measuring it. Claim 10, the README and
+   METHODS' next steps now say so.
+2. **P12's scope is stated, because a published feeder falls below the
+   screen.** Rylander and Smith (EPRI), "Stochastic approach for distribution
+   planning with distributed energy resources", CIGRE US National Committee,
+   2012 Grid of the Future Symposium, report a 12.5 kV feeder with an
+   approximate 6 MW peak and "three sets of line regulators in addition to
+   the substation load tap changer". With small-scale PV at random customer
+   services, where "The overvoltage and deviation thresholds are adjusted for
+   distribution capacitor and regulator nodes to account for potential control
+   actions", its hosting capacity at minimum load is 421 kW at the least
+   favorable placement and 630 kW at the median, which the paper gives as 7%
+   and 11% of peak. Both are below the 15% screen. Claim 10 counts 1.05 pu at
+   every primary node with regulators acting, and no regulator-specific
+   threshold, so it does not contradict this; it is the same distinction claim
+   9 drew for the 2015 report. Claim 10 now names its criteria next to P12, and
+   claim 9's criteria on EPRI's regulated circuits (J1 has eight line
+   regulators) are listed as the next pre-registered test. The paper's text
+   calls 421 kW its conservative figure while its table labels it the
+   minimum; it is cited here as the table gives it.
+3. **The SGIP has no transformer screen, so ckt24's route is caught by other
+   rules.** Fast Track's ten screens (2.2.1.1 to 2.2.1.10, in the pro forma text
+   as filed by El Paso Electric, OATT Attachment N) include none on
+   transformer or conductor capacity. The nearest is 2.2.1.10, "No
+   construction of facilities by Transmission Provider on its own system shall
+   be required", which is where an overloaded step-down transformer would
+   surface, as engineering review rather than a formula. Claim 10 therefore
+   credits the catch to the per-section reading and the eligibility table,
+   both of which are formulas, and does not count 2.2.1.10.
+
+**Also relevant.** Smith, Rylander and Rogers, *Integration of Hosting
+Capacity Analysis into Distribution Planning Tools* (EPRI 3002005793, 2016),
+say percent-load screens "may not accurately reflect how much DER a feeder can
+host", without per-feeder numbers. A study of PV allocation methods on the
+IEEE 123 node feeder and a North Carolina utility feeder (arXiv:2004.10323)
+found the minimum hosting capacity on the utility feeder moved from 1.6 to
+2.04 MW with how PV was allocated to customers; claim 10 allocates in
+proportion to load and does not vary it.
+
+**What it did not settle.** No published test of the 15% screen on any of the
+six circuits was found, and no published hosting capacity for ckt5, ckt7,
+ckt24, K1 or M1 to compare with. Whether utilities treat a step-down
+transformer as a line-section boundary for screen 2.2.1.2 was not found in
+the record; claim 10's per-section reading assumes it does.

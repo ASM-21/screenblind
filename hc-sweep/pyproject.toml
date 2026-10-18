@@ -1,6 +1,6 @@
 [project]
 name = "hcsweep"
-version = "1.1.0"
+version = "1.2.0"
 description = "Population-scale audit of the SGIP Fast Track 15% DER interconnection screen: is it conservative, and on which feeders?"
 keywords = ["distribution-grid", "hosting-capacity", "der", "interconnection", "fast-track", "pandapower", "power-systems", "volt-var", "ieee-1547", "opendss", "epri-test-circuits", "reproducibility"]
 license = "Apache-2.0"

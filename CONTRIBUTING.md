@@ -21,14 +21,20 @@ in:* `src/tarifflab/urdb.py` (the client already exists and is untested against
 the live API).
 
 **2. Run `hc-sweep` against a real utility feeder model you may publish
-results from.** Everything here is synthetic. EPRI's public test circuits are
-the next study in this repository; a feeder model beyond those, in OpenDSS,
-CYME or Synergi, with real impedances and real capacitor-bank controls, would
-test claims 1, 6 and 8 where they matter. *Finish line:* one feeder's
-end-sited and spread hosting capacity against the 15% allowance, and its
-light-load headroom. *Start in:* `src/hcsweep/feeder.py`, replacing
-`build_feeder` with a model loader; the rest of the pipeline takes any
-pandapower net.
+results from.** Claim 10 ran on EPRI's six public test circuits; a model
+beyond those, with real impedances, real capacitor-bank controls and its own
+load shapes, would test claims 1, 6 and 8 where they matter. An OpenDSS model
+drops straight in. *Finish line:* the claim 10 table's row for one more
+feeder. *Start in:* `src/hcsweep/epri.py`: add a `CircuitDef` naming the
+master file and the feeder's head element, and `tools/run_epri.py` does the
+rest.
+
+**2b. Count customer secondaries on EPRI's circuits.** The one published
+study of a shared circuit (Dalal et al., on J1) counts secondary voltage and
+finds the screen's margin far thinner than claim 10 does. *Finish line:* claim
+10's distributed results with every service-transformer secondary checked
+against 1.05 pu. *Start in:* `DSSFeeder._index_nodes` in
+`src/hcsweep/dssfeeder.py`, which selects the watched nodes by voltage base.
 
 **3. Attack the uncorroborated numbers.** The literature search found no
 independent confirmation for: the 22% median hosting-capacity loss from a

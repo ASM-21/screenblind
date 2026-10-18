@@ -28,6 +28,179 @@ from hcsweep.sweep import trend_stats  # noqa: E402
 README = ROOT / "README.md"
 
 
+def epri_values(ed: pd.DataFrame, en: pd.DataFrame) -> dict:
+    """Every claim 10 quantity the prose quotes, from the two results files and
+    the exploratory files beside them."""
+    from hcsweep.epri import TOL_ALLOWANCE, epri_stats
+    from hcsweep.siting import FAULT_MULTIPLES
+    out = {f"e_{k}": v for k, v in epri_stats(ed, en).items()}
+    ref = ed[ed.reference]
+    none = ref[ref.config == "none"].set_index("circuit")
+    modeled = ref[ref.config == "modeled"].set_index("circuit")
+    valid = ed[ed.binding != "infeasible-at-zero"]
+    valid_none = valid[valid.config == "none"]
+    out["e_dist_valid"] = int(len(valid))
+    out["e_dist_none_cases"] = int((ed.config == "none").sum())
+    out["e_dist_none_valid"] = int(len(valid_none))
+    out["e_dist_none_conservative"] = int((valid_none.ratio >= 1).sum())
+    out["e_dist_max"] = float(valid_none.ratio.max())
+    out["e_dist_max_where"] = (f"{valid_none.loc[valid_none.ratio.idxmax(), 'circuit']} at "
+                               f"{valid_none.loc[valid_none.ratio.idxmax(), 'level']}")
+    fixed = ed[ed.config == "fixed"]
+    out["e_fixed_cases"] = int(len(fixed))
+    out["e_fixed_invalid"] = int((fixed.binding == "infeasible-at-zero").sum())
+    out["e_fixed_invalid_circuits"] = sorted(
+        fixed[fixed.binding == "infeasible-at-zero"].circuit.unique())
+    j1 = ed[ed.circuit == "J1"].set_index(["config", "level"])
+    for lvl in ("m20", "m30", "m55"):
+        out[f"e_j1_bank_cost_{lvl}_pct"] = 100.0 * float(
+            1 - j1.loc[("modeled", lvl), "hosting_kw"] / j1.loc[("none", lvl), "hosting_kw"])
+    c24 = ref[ref.circuit == "ckt24"].set_index("config")
+    out["e_ckt24_bank_cost_pct"] = 100.0 * float(
+        1 - c24.loc["modeled", "hosting_kw"] / c24.loc["none", "hosting_kw"])
+    c7 = ref[ref.circuit == "ckt7"].set_index("config")
+    out["e_p13b_kw"] = float(c7.loc["none", "hosting_kw"])
+    out["e_p13b_bindings"] = sorted({c7.loc["none", "binding"], c7.loc["modeled", "binding"]})
+
+    nv = en[(en.config == "none") & en.reference]
+    nm = en[(en.config == "modeled") & en.reference]
+    fails, mfails = nv[nv.ratio < 1], nm[nm.ratio < 1]
+    out["e_nodal_rows"] = int(len(en))
+    nc = en[en.binding == "nonconvergence"]
+    out["e_nonconv_ratio"] = float(nc.ratio.max()) if len(nc) else float("nan")
+    out["e_nonconv_scored"] = int((nc.config == "none").sum() and nc.reference.sum())
+    out["e_fail_circuits"] = sorted(fails.circuit.unique())
+    out["e_fail_bindings"] = sorted(fails.binding.unique())
+    out["e_fail_kv"] = sorted(float(x) for x in fails.kv_ll.round(1).unique())
+    out["e_fail_hosting_min_kw"] = float(fails.hosting_kw.min())
+    out["e_fail_hosting_max_kw"] = float(fails.hosting_kw.max())
+    out["e_fail_allowance_kw"] = float(fails.allowance_kw.max())
+    out["e_fail_poi_headroom_min_pct"] = 100.0 * float(fails.poi_headroom_pu.min())
+    out["e_fail_poi_headroom_max_pct"] = 100.0 * float(fails.poi_headroom_pu.max())
+    out["e_modeled_fails_same"] = (set(zip(mfails.circuit, mfails.bus))
+                                   == set(zip(fails.circuit, fails.bus)))
+    flag = nv.estimate_ratio < 1
+    out["e_flagged_fails"] = int((flag & (nv.ratio < 1)).sum())
+    out["e_flagged_ckt24_passing"] = int((flag & (nv.ratio >= 1) & (nv.circuit == "ckt24")).sum())
+    lowest = nv.groupby("circuit").ratio.min()
+    voltage_lowest = nv[nv.binding == "voltage"].groupby("circuit").ratio.min()
+    out["e_lowest_voltage_circuit"] = str(voltage_lowest.idxmin())
+    out["e_lowest_voltage_ratio"] = float(voltage_lowest.min())
+
+    vl = nv[nv.binding == "voltage"]
+    unsafe = vl.estimate_kw > vl.hosting_kw + TOL_ALLOWANCE * vl.allowance_kw
+    err = vl.estimate_kw / vl.hosting_kw - 1
+    table = {}
+    for k in none.index:
+        in_k = (vl.circuit == k).values
+        n_vl = int(in_k.sum())
+        table[k] = [
+            f"{100 * none.loc[k, 'headroom_pu']:.2f}%",
+            f"{none.loc[k, 'ratio']:.2f}x",
+            f"{modeled.loc[k, 'ratio']:.2f}x",
+            f"{lowest[k]:.2f}x of {int((nv.circuit == k).sum())} buses",
+            f"{int(unsafe[in_k].sum())} of {n_vl} " + ("bus" if n_vl == 1 else "buses"),
+        ]
+        out[f"e_err_median_{k}_pct"] = 100.0 * float(err[in_k].median())
+        out[f"e_err_max_{k}_pct"] = 100.0 * float(err[in_k].max())
+    out["e_table"] = table
+    worst = vl.assign(unsafe=unsafe).groupby("circuit").unsafe.mean().idxmax()
+    in_w = (vl.circuit == worst).values
+    out["e_p15_worst_circuit"] = str(worst)
+    out["e_p15_worst_unsafe"] = int(unsafe[in_w].sum())
+    out["e_p15_worst_n"] = int(in_w.sum())
+    out["e_unsafe_elsewhere"] = int(unsafe[~in_w].sum())
+    out["e_vl_elsewhere"] = int((~in_w).sum())
+
+    pk_path = ROOT / "epri_pockets.csv"
+    if pk_path.exists():
+        pk = pd.read_csv(pk_path)
+        out.update(e_pocket_n=int(len(pk)), e_pocket_kva=sorted(pk.kva.unique().tolist()),
+                   e_pocket_kva_max=float(pk.kva.max()),
+                   e_pocket_fail_total=int(pk.failing_buses_inside.sum()),
+                   e_pocket_section_allow_min=float(pk.section_allowance_kw.min()),
+                   e_pocket_section_allow_max=float(pk.section_allowance_kw.max()))
+    sc_path = ROOT / "epri_pocket_screens.csv"
+    if sc_path.exists():
+        sc = pd.read_csv(sc_path)
+        out["e_screens_miles_min"] = float(sc.miles_from_substation.min())
+        out["e_screens_miles_max"] = float(sc.miles_from_substation.max())
+        out["e_screens_eligibility_kw"] = float(sc.eligibility_mainline_near_kw.max())
+        out["e_screens_eligibility_catches"] = bool(
+            (sc.eligibility_mainline_near_kw < sc.hosting_kw).all())
+        catches = [k for k in FAULT_MULTIPLES if (sc[f"fault_screen_kw_k{k}"] < sc.hosting_kw).all()]
+        misses = [k for k in FAULT_MULTIPLES if (sc[f"fault_screen_kw_k{k}"] > sc.hosting_kw).all()]
+        out["e_screens_fault_catches_from"] = min(catches) if catches else float("nan")
+        out["e_screens_fault_misses_at"] = max(misses) if misses else float("nan")
+    pr_path = ROOT / "epri_phase_rise.csv"
+    if pr_path.exists():
+        pr = pd.read_csv(pr_path)
+        pw = pr[pr.circuit == worst]
+        out.update(
+            e_phase_worst_min=float(pw.max_phase_over_positive.min()),
+            e_phase_worst_max=float(pw.max_phase_over_positive.max()),
+            e_phase_worst_median=float(pw.max_phase_over_positive.median()),
+            e_phase_mean_median=float(pw.mean_phase_over_positive.median()),
+            e_phase_unsafe_before=int(pr.unsafe.sum()),
+            e_phase_unsafe_after=int((pr.corrected_error > 0).sum()),
+        )
+        out["e_phase_rise_excess_max_pct"] = 100.0 * (out["e_phase_worst_max"] - 1.0)
+    au_path = ROOT / "epri_audit.csv"
+    if au_path.exists():
+        from hcsweep.epri import skipped_violations as skipped
+        au = pd.read_csv(au_path, dtype={"bus": str, "level": str}, keep_default_na=False)
+        flagged = au.skipped_violation.astype(str) == "True"
+        over = pd.to_numeric(au.vmax_path, errors="coerce") - 1.05
+        out["e_audit_n"] = int(len(au))
+        out["e_audit_skipped"] = int(len(skipped(au)))
+        out["e_audit_boundary"] = int(flagged.sum()) - out["e_audit_skipped"]
+        out["e_audit_boundary_max_over"] = float(over[flagged & ~au.index.isin(skipped(au).index)].max())
+    wk_path = ROOT / "epri_walk.csv"
+    if wk_path.exists():
+        wk = pd.read_csv(wk_path, dtype={"bus": str, "level": str}, keep_default_na=False)
+        failed = wk.walk_binding != "none"
+        out["e_walk_n"] = int(len(wk))
+        out["e_walk_dist"] = int((wk.part == "distributed").sum())
+        out["e_walk_nodal"] = int((wk.part == "nodal").sum())
+        out["e_walk_fail_dist"] = int((failed & (wk.part == "distributed")).sum())
+        out["e_walk_fail_nodal"] = int((failed & (wk.part == "nodal")).sum())
+        out["e_walk_new_fails"] = int((failed & (pd.to_numeric(wk.ratio) >= 1)).sum())
+    tp_path = ROOT / "epri_tap_path.csv"
+    if tp_path.exists():
+        tp = pd.read_csv(tp_path)
+        m = tp[tp.config == "modeled"].reset_index(drop=True)
+        first = m.kw[~m.ok].min()
+        steps_m = m.kw[m.tap.diff().fillna(0) != 0].tolist()
+        back = m.kw[(m.kw > first) & m.ok].min()
+        n = tp[tp.config == "none"].reset_index(drop=True)
+        out.update(
+            e_tap_first_fail_kw=float(first),
+            e_tap_step_kw=float(min(k for k in steps_m if k > first)),
+            e_tap_back_under_kw=float(back),
+            e_tap_steps_none=[float(k) for k in n.kw[n.tap.diff().fillna(0) != 0]],
+            e_tap_none_first_fail_kw=float(n.kw[~n.ok].min()),
+        )
+        out["e_tap_window_mw"] = (out["e_tap_step_kw"] - out["e_tap_first_fail_kw"]) / 1000.0
+        out["e_tap_steps_none_first"] = out["e_tap_steps_none"][0]
+        out["e_tap_steps_none_second"] = out["e_tap_steps_none"][1]
+    co_path = ROOT / "epri_corrections.csv"
+    if co_path.exists():
+        co = pd.read_csv(co_path, dtype={"bus": str, "level": str}, keep_default_na=False)
+        hk = co[co.column == "hosting_kw"]
+        out["e_corrected_n"] = int(len(hk))
+        out["e_corrected_old_kw"] = float(pd.to_numeric(hk.old).max())
+        out["e_corrected_new_kw"] = float(pd.to_numeric(hk.new).max())
+        j1 = hk[hk.circuit == "J1"]
+        change = 100.0 * (1 - pd.to_numeric(j1.new) / pd.to_numeric(j1.old))
+        out["e_corrected_j1_n"] = int(len(j1))
+        out["e_corrected_j1_min_pct"] = float(change.min())
+        out["e_corrected_j1_max_pct"] = float(change.max())
+        out["e_corrected_scan_step_kw"] = out["e_corrected_old_kw"] / 24
+        rt = co[(co.column == "ratio") & (co.circuit == "ckt24")]
+        out["e_corrected_ckt24_ratio"] = float(pd.to_numeric(rt.new).max())
+    return out
+
+
 def compute() -> dict:
     reg = pd.read_csv(ROOT / "sweep_regulated.csv")
     exp = pd.read_csv(ROOT / "sweep_explicit.csv")
@@ -265,6 +438,10 @@ def compute() -> dict:
             audit_corr_old=float(hc_rows.old.astype(float).iloc[0]) if len(hc_rows) else float("nan"),
             audit_corr_new=float(hc_rows.new.astype(float).iloc[0]) if len(hc_rows) else float("nan"),
         )
+    # EPRI's test circuits (claim 10; docs/PREREGISTRATION-EPRI.md).
+    epri_dist, epri_nodal = ROOT / "epri_distributed.csv", ROOT / "epri_nodal.csv"
+    if epri_dist.exists() and epri_nodal.exists():
+        out.update(epri_values(pd.read_csv(epri_dist), pd.read_csv(epri_nodal, dtype={"bus": str})))
     # Sectionalizer arrangements tested against claim 7's own falsifier.
     sect_path = ROOT / "supplemental_sectionalizers.csv"
     if sect_path.exists():
@@ -326,10 +503,85 @@ CLAIMS: list[tuple[str, str, float | None, float]] = [
     ("screen fails on 11 of the 12 sampled feeders", "dev_needs_fail", 0.5, 1.0),
     ("| 11 of 12 feeders that need their regulator; 3 of 48", "dev_needs_fail", 0.5, 1.0),
     ("regulator; 3 of 48 that do not |", "dev_free_fail", 0.5, 1.0),
+    # EPRI's test circuits (claim 10)
+    ("on all six, at **3.96x** to", "e_p12_min_ratio", 0.005, 1.0),
+    ("to **24.52x**, counting", "e_dist_max", 0.005, 1.0),
+    ("feeder-wide at 27 of 1,594 buses", "e_p14_permissive", 0.5, 1.0),
+    ("of 1,594 buses, every one", "e_p14_buses", 0.5, 1.0),
+    ("| conservative on 6 of 6;", "e_p12_circuits_scored", 0.5, 1.0),
+    ("median 7.20x at the reference load level", "e_p12b_median_ratio", 0.005, 1.0),
+    ("| 27 of 1,594 buses below the feeder-wide", "e_p14_permissive", 0.5, 1.0),
+    # the EPRI audit (README and docs/METHODS.md)
+    ("a denser audit found 12 more", "e_corrected_n", 0.5, 1.0),
+    ("allowance, 618 in all", "e_audit_n", 0.5, 1.0),
+    ("allowance, 1,626 in all, because", "e_walk_n", 0.5, 1.0),
+    ("It found 12 skipped", "e_corrected_n", 0.5, 1.0),
+    ("overshoots for 0.7 MW before", "e_tap_window_mw", 0.05, 1.0),
+    ("Another 20 flags", "e_audit_boundary", 0.5, 1.0),
+    ("one phase rising up to 23% faster", "e_phase_rise_excess_max_pct", 0.5, 1.0),
+    ("at most 0.00007 pu over", "e_audit_boundary_max_over", 0.000006, 1.0),
 ]
 
 
 FINDINGS_CLAIMS = [
+    # claim 10, EPRI's test circuits (pre-registered) and its exploratory parts
+    ("| 12 of 12; floor", "e_dist_none_conservative", 0.5, 1.0),
+    ("floor 3.96x | held", "e_p12_min_ratio", 0.005, 1.0),
+    ("| 7.20x | held |", "e_p12b_median_ratio", 0.005, 1.0),
+    ("no permissive case among 32", "e_dist_valid", 0.5, 1.0),
+    ("| 0.0%, thermal both ways |", "e_p13b_change", 0.05, 100.0),
+    ("| all 1,594 |", "e_p14_buses", 0.5, 1.0),
+    ("| 27 below 1x, all on ckt24 |", "e_p14_permissive", 0.5, 1.0),
+    ("| 24.4% on ckt5 |", "e_p15_worst_share", 0.05, 100.0),
+    ("| -16.4% | held |", "e_p15b_median_error", 0.05, 100.0),
+    ("the reference level, 7.20x, sits below", "e_p12b_median_ratio", 0.005, 1.0),
+    ("the ceiling is 24.52x", "e_dist_max", 0.005, 1.0),
+    ("4 of 12 such cases", "e_fixed_invalid", 0.5, 1.0),
+    ("cost it 46% at 30% minimum load", "e_j1_bank_cost_m30_pct", 0.5, 1.0),
+    ("and 18% at 20%", "e_j1_bank_cost_m20_pct", 0.5, 1.0),
+    ("three fixed banks cost it 57%", "e_ckt24_bank_cost_pct", 0.5, 1.0),
+    ("re-walked 618 results", "e_audit_n", 0.5, 1.0),
+    ("reference level from zero to its allowance, 1,626 in all", "e_walk_n", 0.5, 1.0),
+    ("pu at 10.4 MW, and", "e_tap_first_fail_kw", 0.05, 0.001),
+    ("steps down only at 11.1 MW", "e_tap_step_kw", 0.05, 0.001),
+    ("banks out it steps at 3.15 MW", "e_tap_steps_none_first", 0.005, 0.001),
+    ("and 8.35 MW, and no window", "e_tap_steps_none_second", 0.005, 0.001),
+    ("stepped about 1 MW at that scale", "e_corrected_scan_step_kw", 0.05, 0.001),
+    ("window, at 24.3 MW", "e_corrected_old_kw", 0.05, 0.001),
+    ("saw-tooth: 10 results", "e_corrected_j1_n", 0.5, 1.0),
+    ("each moved by 2% to", "e_corrected_j1_min_pct", 0.5, 1.0),
+    ("to 16%. All twelve", "e_corrected_j1_max_pct", 0.5, 1.0),
+    ("bus hosts 2,894 to", "e_fail_hosting_min_kw", 0.5, 1.0),
+    ("to 2,914 kW against", "e_fail_hosting_max_kw", 0.5, 1.0),
+    ("allowance of 4,145 kW", "e_fail_allowance_kw", 0.5, 1.0),
+    ("through two 2,500 kVA step-down", "e_pocket_kva_max", 0.5, 1.0),
+    ("allowance is 75 to", "e_pocket_section_allow_min", 0.5, 1.0),
+    ("to 111 kW. The eligibility", "e_pocket_section_allow_max", 0.5, 1.0),
+    ("project at 2 MW, since", "e_screens_eligibility_kw", 0.0005, 0.001),
+    ("these buses are 3.6 to", "e_screens_miles_min", 0.05, 1.0),
+    ("to 3.8 circuit miles", "e_screens_miles_max", 0.05, 1.0),
+    ("multiples of 1.5 and above", "e_screens_fault_catches_from", 0.005, 1.0),
+    ("not at 1.1. So", "e_screens_fault_misses_at", 0.005, 1.0),
+    ("power flow at 43 of 176,", "e_p15_worst_unsafe", 0.5, 1.0),
+    ("of 176, by up to", "e_p15_worst_n", 0.5, 1.0),
+    ("by up to 4.2%.", "e_err_max_ckt5_pct", 0.05, 1.0),
+    ("never did, 0 of 383", "e_unsafe_elsewhere", 0.5, 1.0),
+    ("of 383, but only", "e_vl_elsewhere", 0.5, 1.0),
+    ("a median 75% low on J1", "e_err_median_J1_pct", 0.5, -1.0),
+    ("and 68% on ckt24. At", "e_err_median_ckt24_pct", 0.5, -1.0),
+    ("it flagged all 27 and no other", "e_flagged_fails", 0.5, 1.0),
+    ("rises 1.06x to", "e_phase_worst_min", 0.005, 1.0),
+    ("to 1.23x the prediction", "e_phase_worst_max", 0.005, 1.0),
+    ("(median 1.11x), while", "e_phase_worst_median", 0.005, 1.0),
+    ("matches it (1.00x)", "e_phase_mean_median", 0.005, 1.0),
+    ("decided one result of 4,812 nodal", "e_nodal_rows", 0.5, 1.0),
+    ("and 0 of 36 distributed: J1", "e_dist_nonconvergence", 0.5, 1.0),
+    ("of 36 distributed: J1", "e_dist_rows", 0.5, 1.0),
+    ("hosts 18.18x its allowance before", "e_nonconv_ratio", 0.005, 1.0),
+    ("buses had 0.72% to", "e_fail_poi_headroom_min_pct", 0.005, 1.0),
+    ("to 0.85% light-load headroom at the point", "e_fail_poi_headroom_max_pct", 0.005, 1.0),
+    ("on all six EPRI circuits at every minimum-load level tried, lowest 3.96x",
+     "e_p12_min_ratio", 0.005, 1.0),
     # claim 9, voltage-deviation criteria (pre-registered)
     ("| 14 of 60 (23%) |", "dev_p9", 0.5, 1.0),
     ("(23%) | **failed**", "dev_p9_frac", 0.5, 100.0),
@@ -443,6 +695,32 @@ PREREG_SITING_CLAIMS = [
     ("conservative, at 2.80x.", "site_binder_hosting", 0.005, 1.0),
     ("Bisection stored 13.41 MW, thermal-limited; voltage", "audit_corr_old", 0.005, 1.0),
     ("pu at 6.65 MW. The", "audit_corr_new", 0.005, 1.0),
+]
+
+
+PREREG_EPRI_CLAIMS = [
+    ("conservative in 12 of 12 cases", "e_dist_none_conservative", 0.5, 1.0),
+    ("floor 3.96x (ckt5)", "e_p12_min_ratio", 0.005, 1.0),
+    ("Median 7.20x at the reference level", "e_p12b_median_ratio", 0.005, 1.0),
+    ("4 cases with every bank fixed", "e_fixed_invalid", 0.5, 1.0),
+    ("hosts the same 5,844 kW", "e_p13b_kw", 0.5, 1.0),
+    ("| 27 of 1,594 buses fall below", "e_p14_permissive", 0.5, 1.0),
+    ("of 1,594 buses fall below", "e_p14_buses", 0.5, 1.0),
+    ("transformers; lowest 0.70x", "e_p14_min_ratio", 0.005, 1.0),
+    ("estimate exceeds the power flow at 43 of 176", "e_p15_worst_unsafe", 0.5, 1.0),
+    ("voltage-limited buses, 24.4%;", "e_p15_worst_share", 0.05, 100.0),
+    ("Median error -16.4% on ckt5", "e_p15b_median_error", 0.05, 100.0),
+    ("circuits, at 1.20x, and held", "e_lowest_voltage_ratio", 0.005, 1.0),
+    ("their headroom (0.72% to", "e_fail_poi_headroom_min_pct", 0.005, 1.0),
+    ("at 18.18 times the", "e_nonconv_ratio", 0.005, 1.0),
+    ("to 0.85%) and whether", "e_fail_poi_headroom_max_pct", 0.005, 1.0),
+    ("618 results re-walked at 48 sizes", "e_audit_n", 0.5, 1.0),
+    ("and 1,626 walked", "e_walk_n", 0.5, 1.0),
+    ("found 12 that the registered", "e_corrected_n", 0.5, 1.0),
+    ("search stored 24.3 MW", "e_corrected_old_kw", 0.05, 0.001),
+    ("It now holds 10.4 MW", "e_corrected_new_kw", 0.05, 0.001),
+    ("2.51 times the", "e_corrected_ckt24_ratio", 0.005, 1.0),
+    ("misses stay at 43, all on", "e_p15_unsafe", 0.5, 1.0),
 ]
 
 
@@ -603,6 +881,68 @@ SECTIONALIZER_LABELS = {
 }
 
 
+NUMBER_WORDS = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
+EPRI_PREDICTIONS = ("p12", "p12b", "p13", "p13b", "p14", "p15", "p15b")
+
+
+def epri_verdicts(vals: dict) -> dict[str, str]:
+    """Each prediction's verdict as the prose must state it, qualifier included:
+    a prediction about permissive cases that had none to judge held untested,
+    and one about voltage control where a thermal limit bound first held weakly."""
+    out = {}
+    for p in EPRI_PREDICTIONS:
+        v = "held" if vals[f"e_{p}_held"] else "failed"
+        if p == "p13" and v == "held" and vals["e_p13_permissive"] == 0:
+            v = "held, untested"
+        if p == "p13b" and v == "held" and vals["e_p13b_bindings"] == ["thermal"]:
+            v = "held, weakly"
+        out[p] = v
+    return out
+
+
+def check_epri_structure(vals: dict) -> list[str]:
+    """Claim 10's per-circuit table cell by cell, and its verdicts, in FINDINGS,
+    the registration's outcome table and the README."""
+    out = []
+    findings = (ROOT / "FINDINGS.md").read_text()
+    lines = findings.splitlines()
+    try:
+        i = next(k for k, ln in enumerate(lines) if ln.startswith("|")
+                 and "Light-load headroom, banks out" in ln)
+    except StopIteration:
+        return ["FINDINGS: claim 10's per-circuit table is missing"]
+    seen = {}
+    for ln in lines[i + 2:]:
+        if not ln.startswith("|"):
+            break
+        cells = [c.strip() for c in ln.strip().strip("|").split("|")]
+        seen[cells[0]] = cells[1:]
+    for k, want in vals["e_table"].items():
+        if seen.get(k) != want:
+            out.append(f"FINDINGS claim 10 table, {k}: says {seen.get(k)}, code says {want}")
+    if set(seen) != set(vals["e_table"]):
+        out.append(f"FINDINGS claim 10 table lists {sorted(seen)}, "
+                   f"the results hold {sorted(vals['e_table'])}")
+    verdicts = epri_verdicts(vals)
+    prereg = (ROOT / "docs" / "PREREGISTRATION-EPRI.md").read_text().splitlines()
+    for p, v in verdicts.items():
+        label = "P" + p[1:]
+        row = next((ln for ln in lines if ln.startswith(f"| {label}. ")), None)
+        want = "**failed**" if v == "failed" else v
+        if row is None or row.rstrip().rstrip("|").split("|")[-1].strip() != want:
+            out.append(f"FINDINGS claim 10: {label}'s verdict must read {want!r}")
+        prow = next((ln for ln in prereg if ln.startswith(f"| {label} |")), None)
+        pwant = f"**{v[0].upper()}{v[1:]}**"
+        if prow is None or prow.split("|")[2].strip() != pwant:
+            out.append(f"PREREGISTRATION-EPRI outcome: {label} must read {pwant!r}")
+    held = sum(v.startswith("held") for v in verdicts.values())
+    phrase = f"{NUMBER_WORDS[held]} of {NUMBER_WORDS[len(verdicts)]} predictions held"
+    for name, text in (("FINDINGS", findings), ("README", README.read_text())):
+        if phrase not in " ".join(text.split()):
+            out.append(f"{name} must say {phrase!r} for claim 10")
+    return out
+
+
 def check_sectionalizer_table(text: str, vals: dict) -> list[str]:
     """Check every cell of claim 7's sectionalizer table against the results file.
 
@@ -640,7 +980,8 @@ def main() -> int:
     vals = compute()
     if args.emit:
         for k, v in vals.items():
-            print(f"{k:24s} {v if isinstance(v, (int, str)) else f'{v:.4f}'}")
+            shown = f"{v:.4f}" if isinstance(v, float) else repr(v)
+            print(f"{k:28s} {shown}")
         return 0
 
     text = README.read_text()
@@ -734,7 +1075,8 @@ def main() -> int:
     # No placeholders in anything a reader sees. A marker left for a number
     # that did not exist yet must fail the build, not ship.
     for doc in ("README.md", "FINDINGS.md", "LITERATURE.md", "docs/METHODS.md",
-                "docs/PREREGISTRATION.md", "docs/PREREGISTRATION-SITING.md"):
+                "docs/PREREGISTRATION.md", "docs/PREREGISTRATION-SITING.md",
+                "docs/PREREGISTRATION-DEVIATION.md", "docs/PREREGISTRATION-EPRI.md"):
         path = ROOT / doc
         if path.exists():
             for m in re.finditer(r"\b[A-Z]{3,}_[A-Z_]{3,}\b|\bTODO\b|\bTBD\b|\bXXX\b|\bFIXME\b",
@@ -755,6 +1097,11 @@ def main() -> int:
         failures += check_document(ROOT / "docs" / "PREREGISTRATION-SITING.md",
                                    PREREG_SITING_CLAIMS, vals, "PREREGISTRATION-SITING")
         failures += check_siting_structure(vals)
+
+    if (ROOT / "docs" / "PREREGISTRATION-EPRI.md").exists() and "e_table" in vals:
+        failures += check_document(ROOT / "docs" / "PREREGISTRATION-EPRI.md",
+                                   PREREG_EPRI_CLAIMS, vals, "PREREGISTRATION-EPRI")
+        failures += check_epri_structure(vals)
 
     failures += check_margin_table((ROOT / "FINDINGS.md").read_text(), vals)
 

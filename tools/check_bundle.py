@@ -43,6 +43,7 @@ ROOT_CLAIMS = [
     ("search found one at 0.68x", "hc-sweep", "site_hunt_min", "eq", 0.005),
     ("fails on 11 of the 12 feeders that need", "hc-sweep", "dev_needs_fail", "eq", 0.5),
     ("re-walked all 1,640 stored results", "hc-sweep", "audit_n", "eq", 0.5),
+    ("lowest 3.96x on primary voltages", "hc-sweep", "e_p12_min_ratio", "eq", 0.005),
     ("in 11 of 13 grid regions", "carbon-signal-atlas", "n_worse", "eq", 0.5),
     ("(r = -0.40)", "carbon-signal-atlas", "corr_vs_clean_share", "eq", 0.005),
     ("(r = -0.91)", "carbon-signal-atlas", "corr_vs_signal_shape", "eq", 0.005),
