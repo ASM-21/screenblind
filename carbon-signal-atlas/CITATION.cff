@@ -12,7 +12,7 @@ authors:
     given-names: "Andrew"
     orcid: "https://orcid.org/0009-0004-8758-2687"
 license: Apache-2.0
-repository-code: "https://github.com/ASM-21/grid-lab-audits/tree/main/carbon-signal-atlas"
+repository-code: "https://github.com/ASM-21/screenblind/tree/main/carbon-signal-atlas"
 version: "1.0.0"
 date-released: "2026-08-30"
 keywords:

@@ -10,7 +10,7 @@ authors:
     given-names: "Andrew"
     orcid: "https://orcid.org/0009-0004-8758-2687"
 license: Apache-2.0
-repository-code: "https://github.com/ASM-21/grid-lab-audits/tree/main/tariff-explorer"
+repository-code: "https://github.com/ASM-21/screenblind/tree/main/tariff-explorer"
 version: "1.0.0"
 date-released: "2026-08-30"
 keywords:

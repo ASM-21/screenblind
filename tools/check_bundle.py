@@ -27,7 +27,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 STUDIES = ("hc-sweep", "carbon-signal-atlas", "tariff-explorer")
-REPO_URL = "https://github.com/ASM-21/grid-lab-audits"
+REPO_URL = "https://github.com/ASM-21/screenblind"
 ORCID = "0009-0004-8758-2687"
 NUMBER = re.compile(r"-?\d[\d,]*\.?\d*")
 

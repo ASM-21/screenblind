@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use these findings, please cite this repository."
-title: "grid-lab-audits: adversarial audits of three power-systems rules of thumb"
+title: "screenblind: three power-systems rules of thumb and what each one cannot see"
 abstract: >-
   Three reproducible studies that test widely-used power-systems heuristics
   against populations rather than examples: the FERC SGIP Fast Track 15%
@@ -13,7 +13,7 @@ authors:
     given-names: "Andrew"
     orcid: "https://orcid.org/0009-0004-8758-2687"
 license: Apache-2.0
-repository-code: "https://github.com/ASM-21/grid-lab-audits"
+repository-code: "https://github.com/ASM-21/screenblind"
 version: "1.2.0"
 date-released: "2026-10-18"
 keywords:

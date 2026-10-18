@@ -15,7 +15,7 @@ authors:
     given-names: "Andrew"
     orcid: "https://orcid.org/0009-0004-8758-2687"
 license: Apache-2.0
-repository-code: "https://github.com/ASM-21/grid-lab-audits/tree/main/hc-sweep"
+repository-code: "https://github.com/ASM-21/screenblind/tree/main/hc-sweep"
 version: "1.2.0"
 date-released: "2026-10-18"
 keywords:

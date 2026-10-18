@@ -1,13 +1,21 @@
-# grid-lab-audits
+# screenblind
 
-[![verify](https://github.com/ASM-21/grid-lab-audits/actions/workflows/ci.yml/badge.svg)](https://github.com/ASM-21/grid-lab-audits/actions/workflows/ci.yml)
+[![verify](https://github.com/ASM-21/screenblind/actions/workflows/ci.yml/badge.svg)](https://github.com/ASM-21/screenblind/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![DOI-less citation](https://img.shields.io/badge/cite-CITATION.cff-informational)](CITATION.cff)
 
-**Three self-auditing power-systems studies. Each one goes looking for the
-result that would prove its own headline wrong.**
+**Three grid rules of thumb, and what each one cannot see. Each study goes
+looking for the result that would prove its own headline wrong.**
 
-These started as tracks in a private research monorepo, where each headline was
+A screen is a shortcut that stands in for a real calculation. These studies
+take three that the grid runs on and find what each is blind to: the 15%
+interconnection screen never looks at voltage headroom; a grid's published
+average carbon signal cannot see which plant actually answers a change in
+load; annual net metering credits an exported kilowatt-hour at retail,
+whatever it is worth when it leaves.
+
+These started as tracks in
+[gatingfactor](https://github.com/ASM-21/gatingfactor), where each headline was
 read off a handful of hand-picked cases. That is enough to display a trend and
 not enough to falsify one. Each study here re-tests one of those claims against
 a population, and reports what happened even when the answer was "the original
@@ -70,7 +78,7 @@ retail, against a ~4.5c/kWh avoided cost.
 ## Run everything
 
 ```bash
-git clone https://github.com/ASM-21/grid-lab-audits && cd grid-lab-audits
+git clone https://github.com/ASM-21/screenblind && cd screenblind
 ./verify_all.sh          # fresh venv, installs all three, runs every test and claim guard
 ```
 
