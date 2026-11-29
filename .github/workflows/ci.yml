@@ -16,6 +16,12 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Full history, not the default single commit. The preregistration
+          # tests read git log to prove each prediction was committed before
+          # the data it predicts; in a shallow clone every file looks added in
+          # HEAD and those tests fail.
+          fetch-depth: 0
 
       - uses: actions/setup-python@v5
         with:
