@@ -99,6 +99,16 @@ jobs:
           git diff --exit-code --stat -- '*/figures/*.png' \
             || (echo "Figures in the repo do not match the code. Regenerate and commit."; exit 1)
 
+      - name: Upload the regenerated figures if they differ
+        # When the check above fails, the fix is to commit the figures this
+        # runner produced; byte equality holds only in this environment, so a
+        # local regeneration will not match. Download them from the run page.
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regenerated-figures
+          path: '*/figures/*.png'
+
       - name: No non-public data markers
         run: |
           # Named utilities, internal-document markers, and credentials. The
