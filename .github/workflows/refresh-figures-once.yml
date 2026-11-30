@@ -1,0 +1,47 @@
+name: refresh figures (temporary)
+
+# Temporary, removed in the next commit on this branch. Regenerates every
+# figure on GitHub's runner, where byte equality holds, and commits any that
+# differ back to this branch, because the CI artifact cannot be downloaded
+# from the session that opened this PR.
+on:
+  push:
+    branches: [claude/ci-rendered-figure]
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: |
+          python -m pip install --upgrade pip
+          pip install -c constraints.txt pytest
+          pip install -c constraints.txt -e hc-sweep -e carbon-signal-atlas -e tariff-explorer
+      - working-directory: hc-sweep
+        run: python tools/fetch_epri.py
+      - run: |
+          (cd hc-sweep && python tools/make_figures.py \
+                       && python tools/make_voltvar_figures.py \
+                       && python tools/make_regulator_figures.py \
+                       && python tools/make_capbank_figures.py \
+                       && python tools/make_siting_figures.py \
+                       && python tools/make_deviation_figures.py \
+                       && python tools/make_epri_figures.py)
+          (cd carbon-signal-atlas && PYTHONPATH=src python tools/make_figures.py)
+          (cd tariff-explorer && PYTHONPATH=src python tools/make_figures.py)
+          git status --short -- '*/figures/*.png'
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- '*/figures/*.png'
+          git diff --cached --quiet && { echo "no figure changed"; exit 0; }
+          git commit -m "Commit the figures as GitHub's runner renders them" -m "Rendered by the temporary refresh-figures-once workflow from the committed results under constraints.txt."
+          git push
