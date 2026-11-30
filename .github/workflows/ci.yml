@@ -80,12 +80,16 @@ jobs:
           python tools/check_bundle.py
           python tools/check_bundle.py --self-test
 
-      - name: Committed figures are exactly what the code produces
+      - name: Committed figures match what the code produces
         # Every figure is regenerated from the committed results and compared
-        # byte-for-byte with the committed PNG. This exists because a release
-        # candidate once shipped figures from an earlier commit, including one
-        # whose title had already been found to be wrong. Byte equality holds
-        # only under constraints.txt, which is why that file is mandatory.
+        # with the committed PNG. This exists because a release candidate once
+        # shipped figures from an earlier commit, including one whose title had
+        # already been found to be wrong. Byte equality turned out not to be
+        # stable even here (commit 4071c1e failed on Nov 29 and passed on
+        # Nov 30, same image and pins), so tools/check_figures.py fails on any
+        # content change (a swapped digit moves ~200 pixels) and passes
+        # antialiasing noise (25 pixels or fewer). constraints.txt is still
+        # mandatory so that real differences stay rare.
         run: |
           (cd hc-sweep && python tools/make_figures.py \
                        && python tools/make_voltvar_figures.py \
@@ -96,8 +100,9 @@ jobs:
                        && python tools/make_epri_figures.py)
           (cd carbon-signal-atlas && PYTHONPATH=src python tools/make_figures.py)
           (cd tariff-explorer && PYTHONPATH=src python tools/make_figures.py)
-          git diff --exit-code --stat -- '*/figures/*.png' \
-            || (echo "Figures in the repo do not match the code. Regenerate and commit."; exit 1)
+          git diff --stat -- '*/figures/*.png'
+          python tools/check_figures.py --self-test
+          python tools/check_figures.py
 
       - name: Upload the regenerated figures if they differ
         # When the check above fails, the fix is to commit the figures this
