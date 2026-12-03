@@ -1,0 +1,35 @@
+{
+  "title": "screenblind: three power-systems rules of thumb and what each one cannot see",
+  "upload_type": "software",
+  "description": "Three reproducible studies that test widely-used power-systems heuristics against populations rather than examples: the FERC SGIP Fast Track 15% interconnection screen, average-versus-marginal grid carbon signals, and net-metering export compensation. Each repository searches the literature after its results exist, records what that search changed, and fails its own build when a quoted number drifts or a required caveat is deleted.",
+  "creators": [
+    {
+      "name": "Morrissey, Andrew",
+      "orcid": "0009-0004-8758-2687"
+    }
+  ],
+  "license": "apache-2.0",
+  "access_right": "open",
+  "keywords": [
+    "power-systems",
+    "distribution-grid",
+    "hosting-capacity",
+    "interconnection",
+    "der",
+    "net-metering",
+    "tariff-design",
+    "marginal-emissions",
+    "carbon-aware",
+    "reproducibility",
+    "research-software",
+    "falsification"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/ASM-21/screenblind",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
+  ],
+  "notes": "This is independent personal work, done on my own time. It is not connected to my employer and uses no employer data, information or resources."
+}
