@@ -116,6 +116,12 @@ def compute() -> dict:
         "com_demand_cut_at_150": d150["demand_cut_pct"],
         "storage_10kw_cut": storage.loc[10.0, "demand_cut_pct"],
         "storage_50kw_cut": storage.loc[50.0, "demand_cut_pct"],
+        # The battery's own contribution against the array's, and battery plus
+        # array against the array alone. An earlier "seven times" quoted the
+        # second while describing the first.
+        "battery_vs_array": (storage.loc[10.0, "demand_cut_pct"] - d100["demand_cut_pct"])
+        / d100["demand_cut_pct"],
+        "combo_vs_array": storage.loc[10.0, "demand_cut_pct"] / d100["demand_cut_pct"],
         "max_peak_pv_frac_pct": 100.0 * max(peak_pv_frac),
         "n_months_under_2pct": sum(1 for f in peak_pv_frac if f < 0.02),
     }
@@ -150,6 +156,8 @@ CLAIMS: list[tuple[str, str, float | None, float]] = [
     ("7.1%", "com_demand_cut_at_150", 0.1, 1.0),
     ("44.3%", "storage_10kw_cut", 0.1, 1.0),
     ("86.5%", "storage_50kw_cut", 0.1, 1.0),
+    ("adds 5.9 times the", "battery_vs_array", 0.05, 1.0),
+    ("together they cut 6.9", "combo_vs_array", 0.05, 1.0),
 ]
 
 
@@ -177,6 +185,10 @@ FINDINGS_CLAIMS = [
     ("1.507", "lever_nv_closed_form", 0.001, 1.0),
     ("(ratio 0.976)", "lever_nv_flip", 0.001, 1.0),
     ("**9 of 10**", "lever_nv_wins", None, 1.0),
+    # claim 5, rescoped
+    ("cut to **44.3%**", "storage_10kw_cut", 0.1, 1.0),
+    ("**5.9 times** the array's", "battery_vs_array", 0.05, 1.0),
+    ("cut 6.9 times what", "combo_vs_array", 0.05, 1.0),
 ]
 
 
