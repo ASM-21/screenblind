@@ -33,10 +33,17 @@ increase marginal emissions.** This is not this repo's finding. Jiang et al.
 10.1145/3632775.3661953) established it. *Reproduce:* see LITERATURE.md.
 
 **Claim 2. It holds in 11 of 13 grid regions under the headline dispatcher,
-and in 11 to 12 of 13 under every alternative tested. Only SE is a robust
-counterexample.** *Rescoped in place: this claim previously named ES and SE as
+and in 11 to 12 of 13 under every alternative tested. No identified region is
+a robust counterexample.** *Rescoped in place: this claim previously named ES and SE as
 genuine counterexamples. An adversarial re-run (claim 7) showed ES is one only
-under the simplified dispatcher.* SE helps under all four dispatch variants.
+under the simplified dispatcher.* *Rescoped again: it then named SE as the one
+robust counterexample. SE does help under all four dispatch variants, but its
+marginal fit is not identified (R2 = 0.29, below this repo's own 0.5 gate), so
+its percentages are excluded from the headline range exactly as BPAT's are, and
+it cannot carry a counterexample claim in either direction. Among the 11
+identified regions, the average signal raises marginal emissions in 10 under
+the headline dispatcher; ES, the one identified exception, flips with the
+dispatcher.* SE helps under all four dispatch variants.
 ES helps by 2.9% when the scheduler may discharge before it charges, and is
 **harmed by 7.6%** once charging must come first. An earlier version of this
 analysis also covered only the 7 US regions and reported a universal
@@ -48,7 +55,7 @@ README. *Rests on:* claim 1. *Reproduce:* `python tools/make_figures.py`,
 the signal picks actively wrong hours (9 of 13), and the round-trip loss floor,
 where it picks the right hours but the gain cannot pay for losses (NYISO, NL).
 Under the headline dispatcher only ES and SE clear both bars; per claim 2, ES
-clears them only under that dispatcher. *Rests on:* claim 2. *Reproduce:*
+clears them only under that dispatcher, and SE's marginal fit is not identified. *Rests on:* claim 2. *Reproduce:*
 `breakeven.py`.
 
 ![Two failure modes: wrong hours (inversion) versus right hours that cannot pay for round-trip losses](figures/04_failure_modes.png)
@@ -91,7 +98,8 @@ that idles on days its own signal says cannot cover losses, and both together.
 - **Predictor:** r stays between **-0.83** and -0.91, while the clean-share
   correlation decays from -0.40 to **-0.11**. Survives, and its lead over
   grid cleanliness widens.
-- **Counterexamples:** only SE is robust. ES flips (claim 2). Rescoped.
+- **Counterexamples:** none among identified regions. ES flips, and SE,
+  which helps under every variant, is not identified (claim 2). Rescoped.
 - **Magnitude:** under the most realistic variant the median penalty falls from
   15.1% to **9.4%**, and PJM from 28.2% to **12.7%**. An earlier constrained-MILP
   build measured 10.5% for PJM; that gap had been attributed to the dispatcher

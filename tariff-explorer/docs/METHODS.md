@@ -62,8 +62,9 @@ same 96 kW array:
 | 20 kW / 80 kWh | $1,077 | 72.0% |
 | 50 kW / 200 kWh | $519 | 86.5% |
 
-A 10 kW battery, roughly a tenth of the array's nameplate, cuts seven times
-more demand charge than the entire 96 kW array does. For a demand-metered
+A 10 kW battery, roughly a tenth of the array's nameplate, adds 5.9 times the
+demand-charge cut that the entire 96 kW array delivers; together they cut 6.9
+times as much as the array alone. For a demand-metered
 customer the marginal dollar goes into storage, not more panels.
 
 **5. Utility revenue view.** For that commercial customer, revenue falls

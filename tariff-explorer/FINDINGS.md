@@ -81,8 +81,13 @@ under 2% of nameplate. *Rests on:* independent of claims 1-3.
 
 ![On the peak-import day the billed peak lands when the array produces almost nothing](figures/05_peak_day_shapes.png)
 
-**Claim 5. A small battery does what a large array cannot.** A 10 kW battery
-cuts seven times more demand charge than the entire 96 kW array. *Rests on:*
+**Claim 5. A small battery does what a large array cannot.** Adding a 10 kW
+battery to the 96 kW array takes the demand-charge cut to **44.3%**. The
+battery's own contribution is **5.9 times** the array's, and battery plus array
+cut 6.9 times what the array does alone. *Rescoped in place: this claim
+previously said the battery cuts "seven times" more than the array; that
+compared battery plus array against the array alone, not the battery
+against the array.* *Rests on:*
 claim 4. *Prior art:* the Darghouth companion study reports 42% median for
 solar-plus-storage versus 7% for PV alone; consistent in direction.
 

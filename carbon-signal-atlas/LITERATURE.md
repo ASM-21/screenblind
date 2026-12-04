@@ -61,7 +61,8 @@ A re-demonstration with one genuinely incremental piece:
 
 - **Empirical breadth.** 13 named grid regions of real hourly data, with the
   effect in 11 of 13 under the headline dispatcher, 11 to 12 under every
-  alternative tested, and **one robust counterexample (SE)**. Jiang et al. is an
+  alternative tested, and **no robust counterexample among identified regions**
+  (SE helps under every dispatcher, but its marginal fit is not identified). Jiang et al. is an
   equilibrium model; ACM e-Energy 2024 is workload scheduling. This is closest
   to the latter and is best positioned as corroboration and extension of it.
 - **A predictor, which appears to be new.** The damage is not explained by the
@@ -88,8 +89,9 @@ consumers of the signal this repo criticizes.
   stands as new.
 - No prior formal proposal of the average-marginal correlation as *the*
   predictor was found. This is the claim most worth attacking.
-- The mechanism behind the SE counterexample is not independently
-  corroborated. ES, previously listed alongside it, turned out to be a
+- Whether SE is a real counterexample is open. It helps under every
+  dispatcher, but its marginal fit is not identified, so a better marginal
+  model for hydro-heavy grids would be needed to settle it. ES, previously listed alongside it, turned out to be a
   counterexample only under the simplified dispatcher (FINDINGS claim 7).
 
 Corrections welcome, particularly from the authors of the prior art above if

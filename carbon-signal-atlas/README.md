@@ -17,7 +17,7 @@ not new:
 
 | Already established | What this repo adds |
 |---|---|
-| Average-signal load shifting can be counterproductive: Jiang et al. (arXiv:2504.07248, ACM e-Energy 2025); ACM e-Energy 2024 (DOI 10.1145/3632775.3661953) | An empirical measurement across 13 named grid regions on four continents (balancing authorities and bidding zones), and an adversarial re-run under four dispatch assumptions: the count holds (11 to 12 of 13) but only SE survives as a counterexample |
+| Average-signal load shifting can be counterproductive: Jiang et al. (arXiv:2504.07248, ACM e-Energy 2025); ACM e-Energy 2024 (DOI 10.1145/3632775.3661953) | An empirical measurement across 13 named grid regions on four continents (balancing authorities and bidding zones), and an adversarial re-run under four dispatch assumptions: the count holds (11 to 12 of 13), and no identified region survives as a counterexample |
 | Average and marginal signals often fail to align (same sources) | **A predictor not found in the literature:** the damage tracks how the two hourly signals line up (r = -0.91), not how clean the grid is (r = -0.40), so a grid can be screened from two 24-hour profiles with no dispatch model |
 | Marginal-emissions regressions need a renewable-generation control (WattTime 2022; Beltrami et al. 2020) | A worked demonstration of how large the bias gets without it |
 
@@ -51,7 +51,7 @@ python tools/check_claims.py   # recomputes every number in this README
 |---|---|
 | Grid regions | 13: 7 NERC balancing authorities, 5 ENTSO-E bidding zones, 1 NEM region |
 | Average signal raises marginal CO2 in | 11 of 13 |
-| Robust counterexamples | SE only (ES flips once charging must precede discharging) |
+| Robust counterexamples | None among identified regions. ES flips once charging must precede discharging; SE helps under every dispatcher, but SE's marginal fit is not identified (R2 0.29, below the 0.5 gate) |
 | Damage vs grid clean share | r = -0.40 |
 | Damage vs hourly average-marginal correlation | r = -0.91 |
 
