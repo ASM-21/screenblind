@@ -31,7 +31,7 @@ from gridsignal.breakeven import criterion_table, loss_floor  # noqa: E402
 from gridsignal.dispatch import Flexible  # noqa: E402
 from gridsignal.ingest import load_all  # noqa: E402
 from gridsignal.marginal import fit_marginal  # noqa: E402
-from gridsignal.report import headline, summarize  # noqa: E402
+from gridsignal.report import MIN_R2, headline, summarize  # noqa: E402
 
 README = ROOT / "README.md"
 
@@ -77,7 +77,18 @@ def compute() -> dict[str, float | int | str]:
         "rob_pjm_both": float(pr.loc["PJM", "both"]),
         "rob_es_chrono": float(pr.loc["ES", "chronological"]),
         "rob_se_always_negative": int((pr.loc["SE"] < 0).all()),
+        # Identified regions that help under every dispatcher. Only these can
+        # be called robust counterexamples; an unidentified region's
+        # percentages are excluded from the headline, so they cannot carry one.
+        "robust_identified": ",".join(sorted(
+            c for c in pr.index
+            if c in set(ok.index) and (pr.loc[c] < 0).all())),
     }
+    fits = tables["fits"].set_index("region")
+    rob_vals["se_r2"] = float(fits.loc["SE", "r2"])
+    rob_vals["min_r2"] = float(MIN_R2)
+    rob_vals["n_identified"] = int(s["n_identified"])
+    rob_vals["n_worse_identified"] = int((ok["average_signal_pct"] > 0).sum())
 
     return {**rob_vals,
         "n_regions": s["n_regions"],
@@ -138,6 +149,8 @@ CLAIMS: list[tuple[str, str, float | None, float]] = [
     ("13.6% at", "loss_floor", 0.05, 100.0),
     ("2.3% |", "pl_block_spread", 0.05, 100.0),
     ("2.3%**", "pl_block_spread", 0.05, 100.0),
+    ("0.29, below the 0.5 gate", "se_r2", 0.005, 1.0),
+    ("below the 0.5 gate", "min_r2", 0.001, 1.0),
 ]
 
 
@@ -165,6 +178,11 @@ FINDINGS_CLAIMS = [
     ("**9.4%**", "rob_median_both", 0.05, 1.0),
     ("**12.7%**", "rob_pjm_both", 0.05, 1.0),
     ("**harmed by 7.6%**", "rob_es_chrono", 0.05, 1.0),
+    # claim 2, second rescope: SE is not identified
+    ("= 0.29, below", "se_r2", 0.005, 1.0),
+    ("own 0.5 gate", "min_r2", 0.001, 1.0),
+    ("Among the 11 identified", "n_identified", None, 1.0),
+    ("emissions in 10 under", "n_worse_identified", None, 1.0),
 ]
 
 
@@ -273,6 +291,31 @@ def main() -> int:
     for code in vals["counterexamples"].split(","):
         if code not in text:
             failures.append(f"counterexample {code} is not mentioned in the README")
+    # A region whose marginal fit is not identified cannot be a robust
+    # counterexample. SE was named as one while failing the repo's own R2 gate;
+    # this check makes that impossible to write again. The phrase is allowed
+    # only in a negated form while no identified region helps under every
+    # dispatcher.
+    unid = set(vals["unidentified"].split(","))
+    for code in vals["counterexamples"].split(","):
+        if code in unid and f"{code}'s marginal fit is not identified" not in " ".join(text.split()):
+            failures.append(f"counterexample {code} is unidentified; the README must say {code}'s marginal fit is not identified")
+    if not vals["robust_identified"]:
+        for path in (README, ROOT / "FINDINGS.md", ROOT / "LITERATURE.md"):
+            if not path.exists():
+                continue
+            # Retractions and italic rescope notes may quote the old claim.
+            doc = "\n".join(ln for ln in path.read_text().splitlines()
+                            if not ln.lstrip().startswith(">"))
+            doc = re.sub(r"\*Rescoped.*?\*", " ", doc, flags=re.S)
+            low = " ".join(doc.split()).lower()
+            for m in re.finditer(r"robust counterexample(?!s)", low):
+                # The clause before the phrase, back to the last sentence or
+                # table break, must negate it.
+                clause = re.split(r"[.;|]", low[:m.start()])[-1]
+                if not re.search(r"\b(no|not|none|cannot)\b", clause):
+                    failures.append(
+                        f"{path.name}: 'robust counterexample' asserted, but no identified region helps under every dispatcher: {low[max(0, m.start() - 40):m.end()]!r}")
 
 
     # The personal-capacity disclaimer is load-bearing, not decoration: this
