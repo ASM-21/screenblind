@@ -74,6 +74,21 @@ def test_non_us_regions_load_through_the_unchanged_loader(regions):
     assert set(regions["SE"].fuels) == {"nuclear", "unknown", "wind", "hydro"}
 
 
+def test_erco_fuel_columns_are_not_shifted(regions):
+    """The last 72 ERCO hours once arrived with fuel columns shifted one place.
+
+    Nuclear was read as hydro and coal as solar, so solar ran at night.
+    ERCOT nuclear is about 5 GW in every hour, and solar is near zero at
+    local midnight (06:00 UTC).
+    """
+    erco = regions["ERCO"]
+    nuclear = erco.fuels["nuclear"]
+    assert nuclear.min() > 2000, "ERCO nuclear dropped below 2 GW"
+    solar = erco.fuels["solar"]
+    midnight = np.arange(erco.n_hours) % 24 == 6
+    assert solar[midnight].max() < 500, "ERCO solar is generating at night"
+
+
 def test_coverage_is_two_full_years(regions):
     for r in regions.values():
         assert r.n_hours == 17544, f"{r.code} has {r.n_hours} hours"
