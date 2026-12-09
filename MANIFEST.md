@@ -14,7 +14,7 @@ is inspectable rather than squashed away.
 | hc-sweep | `hcsweep` | 211 | 58 | 132 |
 | carbon-signal-atlas | `gridsignal` | 54 | 26 | 22 |
 | tariff-explorer | `tarifflab` | 66 | 29 | 25 |
-| **total** | | **330** | **113** | **179** |
+| **total** | | **331** | **113** | **179** |
 <!-- counts:end -->
 
 ## Verification
