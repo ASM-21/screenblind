@@ -12,7 +12,7 @@ is inspectable rather than squashed away.
 | study | package | tests | README claims | FINDINGS claims |
 |---|---|---|---|---|
 | hc-sweep | `hcsweep` | 211 | 58 | 132 |
-| carbon-signal-atlas | `gridsignal` | 53 | 26 | 22 |
+| carbon-signal-atlas | `gridsignal` | 54 | 26 | 22 |
 | tariff-explorer | `tarifflab` | 66 | 29 | 25 |
 | **total** | | **330** | **113** | **179** |
 <!-- counts:end -->
