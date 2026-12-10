@@ -111,6 +111,18 @@ def test_resource_mix_matches_region_labels(regions):
     assert regions["PJM"].renewable_share() < 0.10
 
 
+def test_erco_fuel_columns_are_in_header_order_every_hour(regions):
+    """The last 72 hours of the ERCO file once carried the fuel columns in a
+    different order from the header, so coal held gas output and wind held
+    coal. The published intensity is coal, gas and other at fixed factors over
+    total generation, so it must be recomputable from the named columns in
+    every hour; a column shift breaks that by tens of gCO2/kWh."""
+    r = regions["ERCO"]
+    f = r.fuels
+    implied = (f["coal"] * 760 + f["nat_gas"] * 370 + f["other"] * 575) / r.generation
+    assert np.abs(implied - r.intensity).max() < 0.01
+
+
 def test_bpat_is_the_cleanest_grid(regions):
     means = {c: r.intensity.mean() for c, r in regions.items()}
     assert min(means, key=means.get) == "BPAT"
