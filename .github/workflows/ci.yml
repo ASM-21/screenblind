@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # Full history, not the default single commit. The preregistration
           # tests read git log to prove each prediction was committed before
@@ -23,7 +23,7 @@ jobs:
           # HEAD and those tests fail.
           fetch-depth: 0
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
@@ -109,7 +109,7 @@ jobs:
         # runner produced; byte equality holds only in this environment, so a
         # local regeneration will not match. Download them from the run page.
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: regenerated-figures
           path: '*/figures/*.png'
