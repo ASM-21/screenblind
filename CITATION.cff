@@ -13,6 +13,7 @@ authors:
     given-names: "Andrew"
     orcid: "https://orcid.org/0009-0004-8758-2687"
 license: Apache-2.0
+doi: "10.5281/zenodo.25198052"
 repository-code: "https://github.com/ASM-21/screenblind"
 version: "1.2.0"
 date-released: "2026-10-18"

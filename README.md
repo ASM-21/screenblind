@@ -2,7 +2,7 @@
 
 [![verify](https://github.com/ASM-21/screenblind/actions/workflows/ci.yml/badge.svg)](https://github.com/ASM-21/screenblind/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![DOI-less citation](https://img.shields.io/badge/cite-CITATION.cff-informational)](CITATION.cff)
+[![DOI](https://zenodo.org/badge/1424882056.svg)](https://zenodo.org/badge/latest-doi/1424882056)
 
 **Three grid rules of thumb, and what each one cannot see. Each study goes
 looking for the result that would prove its own headline wrong.**
