@@ -12,6 +12,8 @@ quoted a dozen figures with nothing checking them, which is the same exposure.
 from __future__ import annotations
 
 import argparse
+import hashlib
+import os
 import re
 import sys
 from pathlib import Path
@@ -29,6 +31,28 @@ from tarifflab.scenarios import (  # noqa: E402
 )
 
 README = ROOT / "README.md"
+
+# The maintainer's employer is never written in this repository, not even in
+# the guard below. It is recognised by the SHA-256 of its upper-cased short
+# name, as tools/check_employer.py at the repo root does; that script's
+# --self-test checks this function against the real name, built at runtime.
+EMPLOYER_SHA256 = os.environ.get(
+    "CHECK_EMPLOYER_SHA256",
+    "cd23052ed4265b148e1d8c14f842d150d348fcd3a52ee838872651cc8ad8520c")
+_POSSESSIVE_ACTUAL = re.compile(r"\b([A-Za-z]{2,6})['\u2019]s actual\b", re.IGNORECASE)
+
+
+def _is_employer(word: str) -> bool:
+    return hashlib.sha256(word.upper().encode()).hexdigest() == EMPLOYER_SHA256
+
+
+def employer_overclaim(line: str) -> bool:
+    """True if the line presents the fixtures as the employer's actual rates."""
+    return any(_is_employer(m.group(1)) for m in _POSSESSIVE_ACTUAL.finditer(line))
+
+
+def _redact(line: str) -> str:
+    return re.sub(r"\b[A-Za-z]{2,6}\b", lambda m: "<employer>" if _is_employer(m.group(0)) else m.group(0), line)
 
 
 def compute() -> dict:
@@ -270,12 +294,13 @@ def main() -> int:
 
     # The fixtures are synthetic. Presenting them as a real utility's rates
     # would be the headline error available to this repo, so it is guarded.
-    OVERCLAIM = ("ppl's actual", "actual pa rates", "real pennsylvania rates",
-                 "proves", "guaranteed")
+    OVERCLAIM = ("actual pa rates", "real pennsylvania rates", "proves", "guaranteed")
     for ln in body:
         for phrase in OVERCLAIM:
             if phrase in ln.lower():
                 failures.append(f"overclaim {phrase!r}: {ln.strip()[:70]!r}")
+        if employer_overclaim(ln):
+            failures.append(f"overclaim \"<employer>'s actual\": {_redact(ln.strip())[:70]!r}")
 
     # The synthetic-fixture caveat must survive any future edit.
     for required in ("synthetic in their numbers", "not any specific utility"):

@@ -114,12 +114,21 @@ jobs:
           name: regenerated-figures
           path: '*/figures/*.png'
 
+      - name: No employer reference
+        # The employer is matched by the SHA-256 of its short name, so neither
+        # this workflow nor the guard spells it. The self-test builds the name
+        # at runtime and proves this scan and tariff-explorer's overclaim guard
+        # both still catch it.
+        run: |
+          python tools/check_employer.py
+          python tools/check_employer.py --self-test
+
       - name: No non-public data markers
         run: |
-          # Named utilities, internal-document markers, and credentials. The
-          # disclaimer itself contains the word "proprietary", so the pattern
-          # targets utility names and document markings, not policy language.
-          if grep -rniE "ppl electric|internal use only|company confidential|do not distribute" \
+          # Internal-document markers and credentials. The disclaimer itself
+          # contains the word "proprietary", so the pattern targets document
+          # markings, not policy language. Employer names: step above.
+          if grep -rniE "internal use only|company confidential|do not distribute" \
                --include="*.py" --include="*.md" --include="*.csv" \
                --exclude-dir=.git .; then
             echo "Found a term that must not appear in a public repo"; exit 1
