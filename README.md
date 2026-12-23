@@ -181,7 +181,7 @@ hc-sweep/               the 15% interconnection screen, audited against a feeder
 carbon-signal-atlas/    average vs marginal carbon signals, 13 grid regions
 tariff-explorer/        net-metering export compensation, 8760-hour bill engine
 verify_all.sh           one command: clean venv, all tests, all claim guards
-tools/                  bundle checks: check_bundle.py, check_links.py, update_manifest.py
+tools/                  bundle checks: check_bundle.py, check_links.py, check_employer.py, update_manifest.py
 constraints.txt         the exact versions every result and figure was verified under
 MANIFEST.md             test and claim counts, generated, never typed
 CONTRIBUTING.md         scoped first contributions, ordered by value

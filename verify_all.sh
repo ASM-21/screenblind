@@ -65,6 +65,9 @@ echo "==> links and figures"
 echo "==> bundle: root README figures, licenses, citations, retired phrasings"
 "$PY" "$ROOT/tools/check_bundle.py" 2>&1 | grep -v numba || FAILED+=("bundle")
 "$PY" "$ROOT/tools/check_bundle.py" --self-test 2>&1 | grep -v numba || FAILED+=("bundle-self-test")
+echo "==> no employer reference (matched by hash, never spelled)"
+"$PY" "$ROOT/tools/check_employer.py" || FAILED+=("employer")
+"$PY" "$ROOT/tools/check_employer.py" --self-test || FAILED+=("employer-self-test")
 
 # figure freshness: regenerate every figure and require byte equality with the
 # committed PNGs. Holds only under constraints.txt, which this venv uses. Adds
